@@ -1,0 +1,26 @@
+{
+  "name": "cli",
+  "$schema": "../../schemas/package.schema.json",
+  "private": true,
+  "version": "1.0.0",
+  "description": "e2e-aware run",
+  "type": "module",
+  "bin": {
+    "e2e-aware": "./bin.ts"
+  },
+  "main": "main.ts",
+  "scripts": {
+    "test": "vitest run --config ../../vitest.config.ts",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "license": "ISC",
+  "dependencies": {
+    "browser": "workspace:*",
+    "e2e": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^25.9.13",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}

@@ -1,0 +1,187 @@
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import type { BrowserSession, BrowserSessionOptions, ToolResult } from "browser";
+import { approveCase, createDraftCase, type TestCase } from "e2e";
+import { afterEach, expect, test } from "vitest";
+import { loadCases, runCases, type RunDeps } from "./run.ts";
+
+const dirs: string[] = [];
+
+afterEach(async () => {
+  await Promise.all(dirs.splice(0).map((dir) => rm(dir, { recursive: true, force: true })));
+});
+
+test("文件和目录都能读出用例", async () => {
+  const dir = await makeTemp();
+  const approved = sampleCase("case-1", "创建订单");
+  await writeFile(join(dir, "b.json"), JSON.stringify(sampleCase("case-2", "查看订单")));
+  await writeFile(join(dir, "a.json"), JSON.stringify(approved));
+  await writeFile(join(dir, "note.txt"), "忽略");
+
+  const fromFile = await loadCases(join(dir, "a.json"));
+  const fromDir = await loadCases(dir);
+
+  expect(fromFile.map((item) => item.id)).toEqual(["case-1"]);
+  expect(fromDir.map((item) => item.name)).toEqual(["创建订单", "查看订单"]);
+  await expect(loadCases(join(dir, "missing.json"))).rejects.toThrow("找不到用例");
+  await expect(loadCases(join(dir, "note.txt"))).rejects.toThrow("不是合法的 JSON");
+});
+
+test("通过的用例写出报告，失败的用例继续往下跑", async () => {
+  const dir = await makeTemp();
+  const sessions: BrowserSessionOptions[] = [];
+  const closed: string[] = [];
+  const deps = fakeDeps(sessions, closed, {
+    click: async () => ({ ok: false, error: "元素找不到", durationMs: 4 }),
+  });
+  const result = await runCases(
+    [sampleCase("case-1", "创建订单", true), sampleCase("case-2", "查看订单")],
+    { dataDir: dir, headless: true, ignoreHTTPSErrors: false, files: new Map() },
+    deps,
+  );
+
+  expect(result.exitCode).toBe(1);
+  expect(result.runs.map((item) => item.report.status)).toEqual(["failed", "passed"]);
+  expect(result.runs[0]?.explanation).toMatchObject({ layer: "action", stepId: "open", message: "元素找不到" });
+  expect(closed).toEqual(["run-1", "run-2"]);
+  expect(sessions[0]?.artifactDir).toBe(join(dir, "artifacts", "run-1"));
+  expect(sessions[0]?.headless).toBe(true);
+  const saved = JSON.parse(await readFile(result.runs[0]?.reportPath ?? "", "utf8")) as { status: string };
+  expect(saved.status).toBe("failed");
+});
+
+test("没通过审核的用例不会打开浏览器", async () => {
+  let opened = false;
+  const deps: RunDeps = {
+    createSession: async () => {
+      opened = true;
+      throw new Error("不应该打开");
+    },
+  };
+  await expect(
+    runCases(
+      [createDraftCase(sampleInput("case-1", "草稿"))],
+      { dataDir: "/tmp/unused", headless: true, ignoreHTTPSErrors: false, files: new Map() },
+      deps,
+    ),
+  ).rejects.toThrow("只能执行审核通过的用例：草稿");
+  expect(opened).toBe(false);
+});
+
+test("会话起不来时记下错误并继续", async () => {
+  const dir = await makeTemp();
+  let calls = 0;
+  const deps: RunDeps = {
+    createId: () => `run-${(calls += 1)}`,
+    createSession: async (options) => {
+      if (options.artifactDir.endsWith("run-1")) throw new Error("浏览器起不来");
+      return openSession(options.artifactDir);
+    },
+  };
+  const result = await runCases(
+    [sampleCase("case-1", "创建订单"), sampleCase("case-2", "查看订单")],
+    { dataDir: dir, headless: true, ignoreHTTPSErrors: false, files: new Map() },
+    deps,
+  );
+  expect(result.exitCode).toBe(1);
+  expect(result.errors).toEqual(["创建订单：浏览器起不来"]);
+  expect(result.runs.map((item) => item.name)).toEqual(["查看订单"]);
+});
+
+test("上传文件不存在时不打开浏览器", async () => {
+  const dir = await makeTemp();
+  let opened = false;
+  const deps: RunDeps = {
+    createSession: async () => {
+      opened = true;
+      throw new Error("不应该打开");
+    },
+  };
+  await expect(
+    runCases(
+      [sampleCase("case-1", "创建订单")],
+      { dataDir: dir, headless: true, ignoreHTTPSErrors: false, files: new Map([["invoice", join(dir, "missing.pdf")]]) },
+      deps,
+    ),
+  ).rejects.toThrow("找不到上传文件：invoice");
+  expect(opened).toBe(false);
+});
+
+function fakeDeps(
+  sessions: BrowserSessionOptions[],
+  closed: string[],
+  overrides: Partial<BrowserSession["tools"]> = {},
+): RunDeps {
+  let index = 0;
+  return {
+    createId: () => {
+      index += 1;
+      return `run-${index}`;
+    },
+    createSession: async (options) => {
+      sessions.push(options);
+      const session = openSession(options.artifactDir, overrides);
+      const close = session.close.bind(session);
+      session.close = async () => {
+        closed.push(options.artifactDir.endsWith("run-1") ? "run-1" : "run-2");
+        await close();
+      };
+      return session;
+    },
+  };
+}
+
+function openSession(artifactDir: string, overrides: Partial<BrowserSession["tools"]> = {}): BrowserSession {
+  const ok = (): ToolResult => ({ ok: true, durationMs: 1 });
+  const tools = {
+    navigate: async () => ok(),
+    click: async () => ok(),
+    fill: async () => ok(),
+    select: async () => ok(),
+    upload: async () => ok(),
+    wait: async () => ok(),
+    snapshot: async () => ok(),
+    screenshot: async () => ({ ok: true, durationMs: 1, data: { path: join(artifactDir, "shot.png") } }),
+    assert: async () => ({ ok: true, passed: true, durationMs: 1 }),
+    ...overrides,
+  };
+  return {
+    tools: tools as BrowserSession["tools"],
+    networkLog: () => [{ url: "https://example.test/orders", method: "GET", resourceType: "document", status: 200 }],
+    consoleLog: () => [],
+    close: async () => {},
+  };
+}
+
+function sampleCase(id: string, name: string, failClick = false): TestCase {
+  return approveCase(createDraftCase(sampleInput(id, name, failClick)));
+}
+
+function sampleInput(id: string, name: string, failClick = false) {
+  return {
+    id,
+    projectId: "proj-1",
+    name,
+    origin: "document" as const,
+    sourceDocumentIds: ["doc-1"],
+    steps: [
+      {
+        id: "open",
+        description: "打开订单",
+        action: failClick
+          ? ({ type: "click", target: { role: "button", name: "提交" } } as const)
+          : ({ type: "navigate", url: "/orders" } as const),
+        expectedResult: "看到订单",
+        assertions: [{ type: "url" as const, expected: "/orders" }],
+      },
+    ],
+  };
+}
+
+async function makeTemp(): Promise<string> {
+  const dir = await mkdtemp(join(tmpdir(), "e2e-cli-"));
+  dirs.push(dir);
+  await mkdir(dir, { recursive: true });
+  return dir;
+}

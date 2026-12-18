@@ -61,11 +61,14 @@ const idleSignal = new AbortController().signal;
  * 不改用例。能写回的定位放在报告的 resolved 里。
  */
 export class E2EExecutor {
-  constructor(private readonly options: E2EExecutorOptions) {
+  private readonly options: E2EExecutorOptions;
+
+  constructor(options: E2EExecutorOptions) {
     if (!options?.tools) throw new Error("缺少浏览器工具");
     if (options.gitCommitSha !== undefined && options.gitCommitSha.length === 0) {
       throw new Error("gitCommitSha 不能是空字符串");
     }
+    this.options = options;
   }
 
   async run(input: TestCase): Promise<TestReport> {

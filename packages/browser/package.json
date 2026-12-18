@@ -4,6 +4,7 @@
   "private": true,
   "version": "1.0.0",
   "description": "",
+  "type": "module",
   "main": "index.ts",
   "scripts": {
     "test": "vitest run --config ../../vitest.config.ts",

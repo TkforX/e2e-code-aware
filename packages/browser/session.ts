@@ -26,6 +26,11 @@ export interface BrowserSessionOptions {
   baseURL?: string;
   /** Playwright storageState 文件路径 */
   storageState?: string;
+  /**
+   * 内网证书常常不是公共 CA 签发的。
+   * Playwright 自带的 Chromium 不读系统钥匙串，需要显式放开。
+   */
+  ignoreHTTPSErrors?: boolean;
 }
 
 export interface BrowserSession {
@@ -41,6 +46,7 @@ const sessionOptionsSchema = z.object({
   headless: z.boolean().optional(),
   baseURL: z.string().min(1).optional(),
   storageState: z.string().min(1).optional(),
+  ignoreHTTPSErrors: z.boolean().optional(),
 });
 
 export async function createBrowserSession(options: BrowserSessionOptions): Promise<BrowserSession> {
@@ -120,6 +126,7 @@ export async function createBrowserSession(options: BrowserSessionOptions): Prom
     context = await browser.newContext({
       baseURL: parsed.data.baseURL,
       storageState: parsed.data.storageState,
+      ignoreHTTPSErrors: parsed.data.ignoreHTTPSErrors ?? false,
       viewport: { width: 1280, height: 720 },
     });
     context.setDefaultTimeout(timeoutMs);

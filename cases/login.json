@@ -1,0 +1,66 @@
+{
+  "id": "login",
+  "projectId": "local",
+  "name": "账号密码登录",
+  "description": "打开登录页，填入账号密码，进入首页",
+  "status": "approved",
+  "version": 1,
+  "origin": "document",
+  "sourceDocumentIds": ["manual-login"],
+  "codeReferences": [],
+  "preconditions": [],
+  "testDataRequirements": [
+    {
+      "id": "account",
+      "name": "测试账号",
+      "description": "可登录的账号和密码",
+      "secretKey": "E2E_PASSWORD"
+    }
+  ],
+  "steps": [
+    {
+      "id": "open",
+      "description": "打开登录页",
+      "action": { "type": "navigate", "url": "/login" },
+      "expectedResult": "看到登录表单",
+      "assertions": [{ "type": "visible", "target": { "label": "账号" } }]
+    },
+    {
+      "id": "account",
+      "description": "填写账号",
+      "action": {
+        "type": "fill",
+        "target": { "label": "账号" },
+        "value": "tester"
+      },
+      "expectedResult": "账号框里是 tester",
+      "assertions": [
+        { "type": "value", "target": { "label": "账号" }, "expected": "tester" }
+      ]
+    },
+    {
+      "id": "password",
+      "description": "填写密码",
+      "action": {
+        "type": "fill",
+        "target": { "label": "密码" },
+        "value": "mock-password"
+      },
+      "expectedResult": "密码已填入",
+      "assertions": []
+    },
+    {
+      "id": "submit",
+      "description": "点击登录",
+      "action": {
+        "type": "click",
+        "target": { "role": "button", "name": "登录" }
+      },
+      "expectedResult": "进入首页",
+      "assertions": [{ "type": "url", "expected": "/home" }]
+    }
+  ],
+  "assertions": [],
+  "createdAt": "2026-12-18T08:00:00.000Z",
+  "updatedAt": "2026-12-18T08:00:00.000Z"
+}
