@@ -1,8 +1,8 @@
 import type { Assertion, BrowserTools, ToolResult } from "browser";
 import { expect, test } from "vitest";
-import { approveCase, createDraftCase, deprecateCase, type TestCase } from "./case.ts";
-import type { TestStep } from "./step.ts";
-import { TestExecutor, type ExecutorTools } from "./executor.ts";
+import { approveCase, createDraftCase, deprecateCase, type TestCase } from "../testcase/TestCase.ts";
+import type { TestStep } from "../testcase/TestStep.ts";
+import { E2EExecutor, type ExecutorTools } from "./E2EExecutor.ts";
 
 test("会话工具可以直接交给执行器", () => {
   const fit: BrowserTools extends ExecutorTools ? true : false = true;
@@ -91,7 +91,7 @@ function createTools(on?: Partial<ExecutorTools>) {
 
 test("动作按类型交给对应工具，每步留截图", async () => {
   const { calls, tools } = createTools();
-  const executor = new TestExecutor({
+  const executor = new E2EExecutor({
     tools,
     createId: () => "run-1",
     gitCommitSha: "abc",
@@ -218,7 +218,7 @@ test("步骤都过了，用例级断言失败仍算失败", async () => {
 
 test("找不到上传文件时不调用上传", async () => {
   const { calls, tools } = createTools();
-  const report = await new TestExecutor({ tools, resolveFile: () => undefined }).run(
+  const report = await new E2EExecutor({ tools, resolveFile: () => undefined }).run(
     approved(
       [step("file", { type: "upload", target: { css: "input" }, fileId: "invoice" })],
       [urlAssertion],
@@ -231,7 +231,7 @@ test("找不到上传文件时不调用上传", async () => {
 
 test("未通过的用例不会碰到浏览器", async () => {
   const { calls, tools } = createTools();
-  const executor = new TestExecutor({ tools });
+  const executor = new E2EExecutor({ tools });
   const draft = createDraftCase({
     id: "case-1",
     projectId: "proj-1",
@@ -248,7 +248,7 @@ test("未通过的用例不会碰到浏览器", async () => {
 
 test("开始前取消不会调用工具", async () => {
   const { calls, tools } = createTools();
-  const report = await new TestExecutor({ tools, signal: AbortSignal.abort(), createId: () => "run-cancel" }).run(
+  const report = await new E2EExecutor({ tools, signal: AbortSignal.abort(), createId: () => "run-cancel" }).run(
     approved([step("open", { type: "navigate", url: "/orders" }, [urlAssertion])]),
   );
   expect(calls).toEqual([]);
@@ -269,7 +269,7 @@ test("一步结束后取消，后面的步骤跳过", async () => {
       return doneWith({ path: "shot.png" });
     },
   });
-  const report = await new TestExecutor({ tools, signal: controller.signal }).run(
+  const report = await new E2EExecutor({ tools, signal: controller.signal }).run(
     approved([
       step("open", { type: "navigate", url: "/orders" }, [urlAssertion]),
       step("submit", { type: "click", target: { role: "button", name: "提交" } }),
@@ -314,7 +314,7 @@ test("写回定位进报告，截图失败不改断言结论", async () => {
 test("网络日志停在收集那一刻，收集失败不推翻通过", async () => {
   const network = [{ url: "https://example.test/orders", method: "POST", resourceType: "fetch", status: 201 }];
   const { tools } = createTools();
-  const passing = new TestExecutor({
+  const passing = new E2EExecutor({
     tools,
     collectEvidence: () => ({ network, console: [{ type: "log", text: "ok", url: "https://example.test/orders" }] }),
   });
@@ -323,7 +323,7 @@ test("网络日志停在收集那一刻，收集失败不推翻通过", async ()
   expect(report.network).toHaveLength(1);
   expect(report.console).toHaveLength(1);
 
-  const broken = new TestExecutor({
+  const broken = new E2EExecutor({
     tools,
     collectEvidence: () => {
       throw new Error("日志读失败");
@@ -337,7 +337,7 @@ test("网络日志停在收集那一刻，收集失败不推翻通过", async ()
 test("同一次执行器可以连跑两条用例", async () => {
   const ids: string[] = [];
   const { tools } = createTools();
-  const executor = new TestExecutor({
+  const executor = new E2EExecutor({
     tools,
     createId: () => {
       const id = `run-${ids.length + 1}`;
@@ -359,7 +359,7 @@ test("耗时按注入的时钟计算", async () => {
       return done();
     },
   });
-  const report = await new TestExecutor({ tools, now: () => new Date(tick), createId: () => "run-1" }).run(
+  const report = await new E2EExecutor({ tools, now: () => new Date(tick), createId: () => "run-1" }).run(
     approved([step("open", { type: "navigate", url: "/orders" }, [urlAssertion])]),
   );
   expect(report.startedAt).toBe("2026-01-01T00:00:00.000Z");
@@ -369,14 +369,14 @@ test("耗时按注入的时钟计算", async () => {
 
 test("空的执行 id 和空 commit 不能开始", async () => {
   const { calls, tools } = createTools();
-  expect(() => new TestExecutor({ tools, gitCommitSha: "" })).toThrow("gitCommitSha 不能是空字符串");
-  const executor = new TestExecutor({ tools, createId: () => "" });
+  expect(() => new E2EExecutor({ tools, gitCommitSha: "" })).toThrow("gitCommitSha 不能是空字符串");
+  const executor = new E2EExecutor({ tools, createId: () => "" });
   await expect(executor.run(approved([step("open", { type: "navigate", url: "/orders" })]))).rejects.toThrow(
     "createId 必须返回非空字符串",
   );
   expect(calls).toEqual([]);
 });
 
-function executorOf(tools: ExecutorTools): TestExecutor {
-  return new TestExecutor({ tools, createId: () => "run-1" });
+function executorOf(tools: ExecutorTools): E2EExecutor {
+  return new E2EExecutor({ tools, createId: () => "run-1" });
 }

@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { toCodeReference, type CodeSymbol } from "./knowledge.ts";
+import { toCodeReference, type CodeSymbol } from "./CodeKnowledgeService.ts";
 
 const symbol: CodeSymbol = {
   id: "sym-1",

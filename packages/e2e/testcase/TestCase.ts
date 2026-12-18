@@ -1,9 +1,9 @@
 import type { Assertion } from "browser";
 import { assertionSchema } from "browser";
 import { z } from "zod";
-import { issueText } from "./issue.ts";
-import { codeReferenceSchema, type CodeReference } from "./knowledge.ts";
-import { testStepSchema, type TestStep } from "./step.ts";
+import { issueText } from "../issue.ts";
+import { codeReferenceSchema, type CodeReference } from "../knowledge/CodeKnowledgeService.ts";
+import { testStepSchema, type TestStep } from "./TestStep.ts";
 
 export const testCaseOrigins = ["document", "code", "suggested"] as const;
 export const testCaseStatuses = ["draft", "approved", "deprecated"] as const;

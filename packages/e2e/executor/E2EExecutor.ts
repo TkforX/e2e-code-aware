@@ -10,10 +10,10 @@ import type {
   ToolResult,
   WaitCondition,
 } from "browser";
-import { parseTestCase, type TestCase } from "./case.ts";
-import { CANCELLED_ERROR, TestEvaluator } from "./evaluator.ts";
-import { buildTestReport, type AssertionReport, type StepReport, type TestReport } from "./report.ts";
-import type { StepAction, TestStep } from "./step.ts";
+import { CANCELLED_ERROR, TestEvaluator } from "../evaluator/TestEvaluator.ts";
+import { buildTestReport, type AssertionReport, type StepReport, type TestReport } from "../report/TestReport.ts";
+import { parseTestCase, type TestCase } from "../testcase/TestCase.ts";
+import type { StepAction, TestStep } from "../testcase/TestStep.ts";
 
 /** 执行器要用的浏览器工具。session.tools 能直接传进来。 */
 export interface ExecutorTools {
@@ -28,7 +28,7 @@ export interface ExecutorTools {
   assert(assertion: Assertion): Promise<ToolResult>;
 }
 
-export interface TestExecutorOptions {
+export interface E2EExecutorOptions {
   /** 调用方创建一个 BrowserContext，把 session.tools 传进来。执行器不启动浏览器。 */
   tools: ExecutorTools;
   /** 和创建会话时用同一个信号，取消才能停掉正在进行的浏览器操作。 */
@@ -60,8 +60,8 @@ const idleSignal = new AbortController().signal;
  * 前置条件和 expectedResult 给人看，这里不解释这两段文字。
  * 不改用例。能写回的定位放在报告的 resolved 里。
  */
-export class TestExecutor {
-  constructor(private readonly options: TestExecutorOptions) {
+export class E2EExecutor {
+  constructor(private readonly options: E2EExecutorOptions) {
     if (!options?.tools) throw new Error("缺少浏览器工具");
     if (options.gitCommitSha !== undefined && options.gitCommitSha.length === 0) {
       throw new Error("gitCommitSha 不能是空字符串");

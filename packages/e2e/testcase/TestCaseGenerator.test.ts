@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
-import { approveCase, createDraftCase, type TestCase } from "./case.ts";
-import { assertGeneratedDrafts, type GenerateCasesInput } from "./generator.ts";
+import { approveCase, createDraftCase, type TestCase } from "./TestCase.ts";
+import { assertGeneratedDrafts, type GenerateCasesInput } from "./TestCaseGenerator.ts";
 
 const input: GenerateCasesInput = {
   projectId: "proj-1",

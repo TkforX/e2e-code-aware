@@ -1,5 +1,5 @@
 import type { ConsoleEntry, LocatorTarget, NetworkEntry } from "browser";
-import type { StepAction } from "./step.ts";
+import type { StepAction } from "../testcase/TestStep.ts";
 
 export interface AssertionReport {
   index: number;

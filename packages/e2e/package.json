@@ -3,7 +3,7 @@
   "$schema": "../../schemas/package.schema.json",
   "private": true,
   "version": "1.0.0",
-  "description": "用例、执行和报告",
+  "description": "Agent 的 E2E 业务：用例、执行、判定和报告",
   "main": "index.ts",
   "scripts": {
     "test": "vitest run --config ../../vitest.config.ts",

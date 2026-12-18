@@ -1,6 +1,6 @@
 import { z } from "zod";
-import { parseTestCase, type TestCase } from "./case.ts";
-import { issueText } from "./issue.ts";
+import { issueText } from "../issue.ts";
+import { parseTestCase, type TestCase } from "./TestCase.ts";
 
 export const documentExcerptSchema = z.strictObject({
   documentId: z.string().min(1, "documentId 不能为空"),
@@ -16,7 +16,7 @@ export type DocumentExcerpt = z.infer<typeof documentExcerptSchema>;
 export type GenerateCasesInput = z.infer<typeof generateCasesInputSchema>;
 
 /**
- * 从文档片段起草用例。阶段 2 才接模型和解析器。
+ * Agent 解析测试需求并起草用例的入口。阶段 2 才接模型和文档解析。
  * 实现返回前要过 assertGeneratedDrafts：只能是草稿，来源是 document，文档 id 必须来自这次输入。
  */
 export interface TestCaseGenerator {

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { issueText } from "./issue.ts";
+import { issueText } from "../issue.ts";
 
 /**
  * 写在用例上的源码位置。
@@ -46,8 +46,9 @@ export interface CodeContext {
 }
 
 /**
- * 阶段 3 的索引实现不放在这个包里。
- * 生成和报告只依赖这些查询，索引库和业务库分开。
+ * Agent 查源码走这里：路由、组件、事件和 API。
+ * 当前页面长什么样不在索引里，执行时的快照记在报告上。
+ * 阶段 3 才有索引实现。索引库和业务库分开。
  */
 export interface CodeKnowledgeService {
   indexRepository(input: { projectId: string; repoPath: string; commitSha: string }): Promise<void>;

@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { CANCELLED_ERROR, TestEvaluator } from "./evaluator.ts";
+import { CANCELLED_ERROR, TestEvaluator } from "./TestEvaluator.ts";
 
 test("动作没做完时不判断断言", () => {
   const verdict = TestEvaluator.step({
@@ -67,6 +67,50 @@ test("取消优先于还没跑到的断言", () => {
     caseAssertions: [],
   });
   expect(verdict).toEqual({ status: "cancelled", goalReached: false, error: CANCELLED_ERROR });
+});
+
+test("失败说明只停在能确定的那一层", () => {
+  expect(
+    TestEvaluator.failure({
+      status: "passed",
+      steps: [{ stepId: "open", status: "passed", assertionPassed: true }],
+      caseAssertions: [],
+    }),
+  ).toBeUndefined();
+
+  expect(
+    TestEvaluator.failure({
+      status: "failed",
+      steps: [{ stepId: "submit", status: "failed", actionOk: false, error: "元素找不到" }],
+      caseAssertions: [],
+    }),
+  ).toEqual({ layer: "action", stepId: "submit", message: "元素找不到" });
+
+  expect(
+    TestEvaluator.failure({
+      status: "failed",
+      steps: [{ stepId: "submit", status: "failed", actionOk: true, assertionPassed: false, error: "没有看到订单" }],
+      caseAssertions: [],
+    }),
+  ).toEqual({ layer: "assertion", stepId: "submit", message: "没有看到订单" });
+
+  expect(
+    TestEvaluator.failure({
+      status: "failed",
+      error: "通过需要至少一条断言",
+      steps: [{ stepId: "open", status: "passed", actionOk: true }],
+      caseAssertions: [],
+    }),
+  ).toEqual({ layer: "missing_assertion", message: "通过需要至少一条断言" });
+
+  expect(
+    TestEvaluator.failure({
+      status: "cancelled",
+      error: CANCELLED_ERROR,
+      steps: [{ stepId: "open", status: "skipped" }],
+      caseAssertions: [],
+    }),
+  ).toEqual({ layer: "cancelled", message: CANCELLED_ERROR });
 });
 
 test("用例级断言没做完时，不把它写成条件不成立", () => {

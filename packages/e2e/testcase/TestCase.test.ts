@@ -9,9 +9,9 @@ import {
   parseTestCase,
   updateDraft,
   type TestCase,
-} from "./case.ts";
-import type { CodeReference } from "./knowledge.ts";
-import type { TestStep } from "./step.ts";
+} from "./TestCase.ts";
+import type { CodeReference } from "../knowledge/CodeKnowledgeService.ts";
+import type { TestStep } from "./TestStep.ts";
 
 const at = () => new Date("2026-01-01T00:00:00.000Z");
 const later = () => new Date("2026-02-01T00:00:00.000Z");
