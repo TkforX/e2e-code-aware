@@ -1,5 +1,5 @@
 {
-  "name": "cli",
+  "name": "e2e-aware-cli",
   "$schema": "../../schemas/package.schema.json",
   "private": true,
   "version": "1.0.0",

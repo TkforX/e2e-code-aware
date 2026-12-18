@@ -2,18 +2,27 @@
 
 源码感知的 E2E 测试工具。开源，默认跑在使用者自己的机器上。
 
-使用者给一份业务操作文档和被测 Web 应用。工具生成结构化测试用例，人审核并补上账号和数据，然后用 Playwright 执行。通过或失败都留下能核对的证据。仓库接进来之后，用例挂到具体文件和符号上，代码变更时列出该重跑的用例。
+使用者给一份业务操作文档和被测 Web 应用。工具生成结构化测试用例，人审核并补上账号和数据，然后用 Playwright 执行。通过或失败都留下能核对的证据。仓库接进来之后，用例挂到具体`文件和符号上，代码变更时列出该重跑的用例。`
 
-测试用例单独保存，可以放进 Git。对话记录和临时代码不是用例。
+`测试用例单独保存，可以放进 Git。对话记录和临时代码不是用例。`
 
-当前停在阶段 1。执行器、用例格式和 `e2e-aware run` 已经能跑手写 JSON。文档生成、审核页、源码索引、失败分类都还没做。上一阶段的验收没过，不开始依赖它的下一阶段。
+`当前停在阶段 1。执行器、用例格式和 e2e-aware run 已经能`跑手写 JSON。文档生成、审核页、源码索引、失败分类都还没做。上一阶段的验收没过，不开始依赖它的下一阶段。
 
 ## 现在能跑的命令
 
 `e2e-aware run --case <用例.json 或目录>` 执行审核通过的用例。不打开页面，结果写到 `.e2e-aware/`。全部通过时退出码为 0，否则为 1。
 
+在仓库里可以直接跑：
+
 ```bash
 pnpm e2e-aware run --case cases/login.json --base-url http://localhost:3000
+```
+
+要在任意目录使用 `e2e-aware`，先注册命令。卸载后这个命令就没了。
+
+```bash
+pnpm install
+pnpm uninstall
 ```
 
 常用参数：`--data-dir`、`--storage-state`、`--timeout`、`--file <id>=<path>`、`--headed`、`--ignore-https-errors`。
@@ -120,7 +129,7 @@ pnpm test
 pnpm --filter browser typecheck
 pnpm --filter e2e typecheck
 pnpm --filter core typecheck
-pnpm --filter cli typecheck
+pnpm --filter e2e-aware-cli typecheck
 ```
 
 表结构、工具约定和每阶段的完整验收见 [product.md](product.md)。

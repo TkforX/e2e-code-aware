@@ -6,7 +6,9 @@
   "main": "index.js",
   "scripts": {
     "test": "vitest run",
-    "e2e-aware": "node apps/cli/bin.ts"
+    "e2e-aware": "node apps/cli/bin.ts",
+    "install": "node scripts/install.mjs",
+    "uninstall": "node scripts/uninstall.mjs"
   },
   "workspaces": [
     "packages/*",
