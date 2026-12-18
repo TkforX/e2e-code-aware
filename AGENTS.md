@@ -35,11 +35,12 @@ pnpm --filter core typecheck
 
 `packages/core` 内部分工：
 
-- `agent/loop.ts` 问模型、按顺序执行工具、把结果写回记忆。
-- `agent/state.ts` 和 `agent/context.ts` 管状态怎么走。
-- `agent/memory.ts` 是这一轮对话。系统提示超长时也不丢掉。
-- `agent/message.ts`、`agent/event.ts` 是消息和对外事件。
-- `tools/registry.ts` 登记工具。`tools/executor.ts` 做参数校验、超时和取消。工具失败不重试。
+- LangGraph 是底层运行时，负责图编排、线程内检查点和同进程恢复。
+- `graph/` 编主图、节点、路由和工具子图。
+- `state/` 是检查点里的状态。模型、工具表和外部知识在 `AgentContext`，不进检查点。
+- `memory/` 里短期记忆读检查点，长期记忆经确认后写入 Store。密码、Cookie 不写入。
+- `context/` 拼思考上下文。外部知识由业务端口提供，不交给 LangGraph 存。
+- `runtime/AgentRuntime.ts` 是对外入口：`start` 和 `resume`。
 
 ## 不要破坏的行为
 

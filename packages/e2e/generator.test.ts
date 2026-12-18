@@ -1,0 +1,53 @@
+import { expect, test } from "vitest";
+import { approveCase, createDraftCase, type TestCase } from "./case.ts";
+import { assertGeneratedDrafts, type GenerateCasesInput } from "./generator.ts";
+
+const input: GenerateCasesInput = {
+  projectId: "proj-1",
+  sources: [{ documentId: "doc-1", excerpt: "点击提交订单" }],
+};
+
+function draft(overrides: Partial<Parameters<typeof createDraftCase>[0]> = {}): TestCase {
+  return createDraftCase({
+    id: "case-1",
+    projectId: "proj-1",
+    name: "创建订单",
+    origin: "document",
+    sourceDocumentIds: ["doc-1"],
+    steps: [
+      {
+        id: "submit",
+        description: "提交",
+        action: { type: "click", target: { role: "button", name: "提交" } },
+        expectedResult: "出现订单号",
+        assertions: [],
+      },
+    ],
+    ...overrides,
+  });
+}
+
+test("文档生成的结果必须是这次输入里的草稿", () => {
+  expect(() => assertGeneratedDrafts([], input)).not.toThrow();
+  expect(() => assertGeneratedDrafts([draft()], input)).not.toThrow();
+  expect(() => assertGeneratedDrafts([], { projectId: "proj-1", sources: [] })).toThrow("至少要有一段文档");
+  expect(() => assertGeneratedDrafts([approveCase(draft())], input)).toThrow("生成结果必须是草稿");
+  expect(() =>
+    assertGeneratedDrafts(
+      [
+        draft({
+          origin: "code",
+          sourceDocumentIds: [],
+          codeReferences: [{ repositoryId: "repo", commitSha: "abc", filePath: "src/order.ts", symbolName: "create" }],
+        }),
+      ],
+      input,
+    ),
+  ).toThrow("文档生成只能产出 document 用例");
+  expect(() => assertGeneratedDrafts([draft({ sourceDocumentIds: ["other"] })], input)).toThrow(
+    "文档 id 不在这次输入里：other",
+  );
+  expect(() => assertGeneratedDrafts([draft({ projectId: "other" })], input)).toThrow(
+    "生成结果的 projectId 必须和输入一致",
+  );
+});

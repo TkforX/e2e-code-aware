@@ -1,21 +1,22 @@
 {
-  "$schema": "../../schemas/package.schema.json",
   "name": "e2e",
-  "version": "1.0.0",
+  "$schema": "../../schemas/package.schema.json",
   "private": true,
-  "description": "",
+  "version": "1.0.0",
+  "description": "用例、执行和报告",
   "main": "index.ts",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "vitest run --config ../../vitest.config.ts",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
   },
-  "workspaces":[],
-  "keywords": [],
-  "author": "",
   "license": "ISC",
   "dependencies": {
+    "browser": "workspace:*",
     "zod": "catalog:"
   },
   "devDependencies": {
+    "@types/node": "^25.9.13",
+    "typescript": "catalog:",
     "vitest": "catalog:"
   }
 }
