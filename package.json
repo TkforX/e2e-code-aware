@@ -24,7 +24,7 @@
     ]
   },
   "dependencies": {
-    "better-sqlite3": "^13.2.0",
+    "better-sqlite3": "catalog:",
     "zod": "catalog:"
   },
   "devDependencies": {

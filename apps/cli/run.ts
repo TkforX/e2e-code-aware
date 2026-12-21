@@ -4,6 +4,8 @@ import { join, resolve } from "node:path";
 import type { BrowserSession, BrowserSessionOptions } from "browser";
 import { E2EExecutor, TestEvaluator, parseTestCase } from "e2e";
 import type { FailureExplanation, TestCase, TestReport } from "e2e";
+import { openStore, type ExecutionStore } from "store";
+import { caseRecord, executionRecord, failedStartRecord } from "./record.ts";
 
 export interface RunConfig {
   dataDir: string;
@@ -64,14 +66,20 @@ export async function runCases(
 
   const runs: CaseRun[] = [];
   const errors: string[] = [];
-  for (const testCase of cases) {
-    if (config.signal?.aborted) {
-      errors.push("操作已取消");
-      break;
+  // 一次 run 共用一个库。用例之间不反复开关文件。
+  const store = openStore(join(config.dataDir, "e2e.sqlite"));
+  try {
+    for (const testCase of cases) {
+      if (config.signal?.aborted) {
+        errors.push("操作已取消");
+        break;
+      }
+      const outcome = await runOne(testCase, config, deps, store);
+      if (outcome.run) runs.push(outcome.run);
+      if (outcome.error) errors.push(outcome.error);
     }
-    const outcome = await runOne(testCase, config, deps);
-    if (outcome.run) runs.push(outcome.run);
-    if (outcome.error) errors.push(outcome.error);
+  } finally {
+    store.close();
   }
 
   const failed = runs.some((item) => item.report.status !== "passed") || errors.length > 0;
@@ -82,10 +90,12 @@ async function runOne(
   testCase: TestCase,
   config: RunConfig,
   deps: RunDeps,
+  store: ExecutionStore,
 ): Promise<{ run?: CaseRun; error?: string }> {
   const executionId = deps.createId ? deps.createId() : randomUUID();
   if (!isExecutionId(executionId)) return { error: `${testCase.name}：执行 id 无效` };
 
+  const startedAt = new Date();
   const artifactDir = join(config.dataDir, "artifacts", executionId);
   let session: BrowserSession | undefined;
   try {
@@ -110,12 +120,26 @@ async function runOne(
     await mkdir(join(config.dataDir, "reports"), { recursive: true });
     await writeFile(reportPath, `${JSON.stringify(report, null, 2)}\n`);
     const explanation = TestEvaluator.failure(report);
-    return { run: { name: testCase.name, report, reportPath, ...(explanation ? { explanation } : {}) } };
+    const run = { name: testCase.name, report, reportPath, ...(explanation ? { explanation } : {}) };
+    const writeError = saveRecord(store, testCase, executionRecord(report, reportPath));
+    if (writeError) return { run, error: `${testCase.name}：执行记录没有写入：${writeError}` };
+    return { run };
   } catch (error) {
     const message = error instanceof Error && error.message ? error.message : "执行失败";
+    const writeError = saveRecord(store, testCase, failedStartRecord(testCase, executionId, startedAt, message));
+    if (writeError) return { error: `${testCase.name}：${message}；执行记录没有写入：${writeError}` };
     return { error: `${testCase.name}：${message}` };
   } finally {
     await session?.close();
+  }
+}
+
+function saveRecord(store: ExecutionStore, testCase: TestCase, execution: ReturnType<typeof failedStartRecord>): string | undefined {
+  try {
+    store.save({ case: caseRecord(testCase), execution });
+    return undefined;
+  } catch (error) {
+    return error instanceof Error && error.message ? error.message : "写入失败";
   }
 }
 

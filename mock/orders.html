@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>创建订单 · 北辰订单台</title>
+    <style>
+      :root {
+        color: #1c2430;
+        background: #eef2f5;
+        font-family: "PingFang SC", "Noto Sans SC", sans-serif;
+      }
+      body {
+        margin: 0;
+      }
+      header {
+        padding: 16px 28px;
+        background: #1f4e79;
+        color: #fff;
+      }
+      main {
+        max-width: 640px;
+        margin: 28px auto;
+        padding: 0 20px;
+      }
+      form,
+      #result {
+        background: #fff;
+        border: 1px solid #d5dde6;
+        padding: 22px 24px;
+      }
+      h1 {
+        margin: 0 0 18px;
+        font-size: 22px;
+      }
+      label {
+        display: block;
+        margin-bottom: 14px;
+        font-size: 14px;
+      }
+      input,
+      select,
+      textarea {
+        display: block;
+        width: 100%;
+        margin-top: 6px;
+        box-sizing: border-box;
+        border: 1px solid #c5d0db;
+        padding: 9px 10px;
+        font: inherit;
+      }
+      button {
+        border: 0;
+        background: #1f4e79;
+        color: #fff;
+        padding: 10px 14px;
+        font: inherit;
+        cursor: pointer;
+      }
+      #error {
+        min-height: 20px;
+        color: #9b2c2c;
+      }
+      #result {
+        display: none;
+      }
+      #result[data-open="true"] {
+        display: block;
+      }
+    </style>
+  </head>
+  <body>
+    <header>北辰订单台</header>
+    <main>
+      <form id="order-form">
+        <h1>创建订单</h1>
+        <label>
+          客户名称
+          <input id="customer" name="customer" />
+        </label>
+        <label>
+          金额
+          <input id="amount" name="amount" inputmode="decimal" />
+        </label>
+        <label>
+          结算方式
+          <select id="settlement" name="settlement">
+            <option value="现结">现结</option>
+            <option value="月结">月结</option>
+          </select>
+        </label>
+        <label>
+          备注
+          <textarea id="remark" name="remark" rows="3"></textarea>
+        </label>
+        <button type="submit">提交订单</button>
+        <p id="error" role="alert"></p>
+      </form>
+      <section id="result" aria-live="polite">
+        <h1>订单已创建</h1>
+        <p id="order-no"></p>
+        <p id="order-summary"></p>
+        <a href="home.html" id="back-home">返回首页</a>
+      </section>
+    </main>
+    <script>
+      if (!sessionStorage.getItem("beichen-user")) {
+        location.replace("login.html");
+      }
+      const submit = document.querySelector("#order-form button");
+      document.getElementById("order-form").addEventListener("submit", async (event) => {
+        event.preventDefault();
+        const customer = document.getElementById("customer").value.trim();
+        const amount = Number(document.getElementById("amount").value);
+        const settlement = document.getElementById("settlement").value;
+        const error = document.getElementById("error");
+        error.textContent = "";
+        if (!customer) {
+          error.textContent = "请填写客户名称";
+          return;
+        }
+        if (!Number.isFinite(amount) || amount <= 0) {
+          error.textContent = "金额必须大于 0";
+          return;
+        }
+        submit.disabled = true;
+        submit.textContent = "提交中";
+        await waitForNetwork();
+        document.getElementById("order-form").style.display = "none";
+        const result = document.getElementById("result");
+        result.dataset.open = "true";
+        document.getElementById("order-no").textContent = "单号 SO-1001";
+        document.getElementById("order-summary").textContent =
+          customer + "，金额 " + amount + "，" + settlement;
+      });
+      document.getElementById("back-home").addEventListener("click", async (event) => {
+        event.preventDefault();
+        event.currentTarget.textContent = "返回中";
+        await waitForNetwork();
+        location.href = "home.html";
+      });
+
+      function waitForNetwork() {
+        const ms = 1000 + Math.floor(Math.random() * 1001);
+        return new Promise((resolve) => setTimeout(resolve, ms));
+      }
+    </script>
+  </body>
+</html>

@@ -1,0 +1,49 @@
+{
+  "id": "login-failed",
+  "projectId": "local",
+  "name": "错误密码不能登录",
+  "description": "密码不对时留在登录页，并提示账号或密码不正确",
+  "status": "approved",
+  "version": 1,
+  "origin": "document",
+  "sourceDocumentIds": ["mock-login"],
+  "codeReferences": [],
+  "preconditions": [],
+  "testDataRequirements": [],
+  "steps": [
+    {
+      "id": "open",
+      "description": "打开登录页",
+      "action": { "type": "navigate", "url": "/login.html" },
+      "expectedResult": "看到登录表单",
+      "assertions": [{ "type": "visible", "target": { "label": "账号" } }]
+    },
+    {
+      "id": "account",
+      "description": "填写账号",
+      "action": { "type": "fill", "target": { "label": "账号" }, "value": "tester" },
+      "expectedResult": "账号框里是 tester",
+      "assertions": [{ "type": "value", "target": { "label": "账号" }, "expected": "tester" }]
+    },
+    {
+      "id": "password",
+      "description": "填写错误密码",
+      "action": { "type": "fill", "target": { "label": "密码" }, "value": "wrong-password" },
+      "expectedResult": "密码已填入",
+      "assertions": []
+    },
+    {
+      "id": "submit",
+      "description": "点击登录",
+      "action": { "type": "click", "target": { "role": "button", "name": "登录" } },
+      "expectedResult": "仍在登录页，并看到错误提示",
+      "assertions": [
+        { "type": "url", "expected": "/login.html" },
+        { "type": "text", "expected": "账号或密码不正确" }
+      ]
+    }
+  ],
+  "assertions": [],
+  "createdAt": "2026-12-21T02:00:00.000Z",
+  "updatedAt": "2026-12-21T02:00:00.000Z"
+}

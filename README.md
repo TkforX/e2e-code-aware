@@ -10,7 +10,7 @@
 4. 按步骤用浏览器执行。每个用例一个独立的浏览器上下文。
 5. 留下可核对的证据。通过要有断言结果，失败要有截图、错误和网络日志。代码变更时列出该重跑的用例。
 
-测试用例单独保存，可以放进 Git。对话记录和临时代码不是用例。账号、密码、Cookie 不进 Git，也不放进模型上下文。
+测试用例单独保存，可以放进 Git。对话记录和临时代码不是用例。真实账号、密码、Cookie 不进 Git，也不放进模型上下文。演示页的账号只给 `mock/` 用。
 
 ## 它负责的五件事
 
@@ -37,10 +37,13 @@
 - 浏览器工具已经接上 Playwright。定位按 ref、role、label、文本、testId、CSS 取第一个有值的字段。
 - 结果分成三层：这一步动作有没有做完，断言成不成立，整条用例的目标达没达成。
 - 每个用例单独开一个浏览器上下文。超时、取消和进程退出都会停掉浏览器。
-- `e2e-aware run` 只执行审核通过的用例。报告写到 `.e2e-aware/reports/`，截图和 DOM 快照写到 `.e2e-aware/artifacts/`。全部通过时退出码为 0，否则为 1。
-- 仓库里有一份手写的登录用例 `cases/login.json`。
+- `e2e-aware run` 只执行审核通过的用例。报告写到 `.e2e-aware/reports/`，截图和 DOM 快照写到 `.e2e-aware/artifacts/`，执行记录写到 `.e2e-aware/e2e.sqlite`。全部通过时退出码为 0，否则为 1。
+- 库里只记用例身份、步骤说明、执行结果和产物路径。填写值和密码留在用例文件里，不进 SQLite。
+- 失败时命令行会写出是哪一步，以及是动作没做完还是断言不成立。
+- `mock/` 是本地演示页：登录、首页、创建订单。演示账号是 `tester`，密码是 `mock-password`，只存在这些页面里。
+- `cases/` 里有三条手写用例：`login.json` 登录成功，`login-failed.json` 错误密码不能登录，`create-order.json` 登录后创建订单。
 
-阶段 1 还剩两件事。执行记录要写入本地 SQLite，现在只有 JSON 报告和磁盘上的截图。验收也还没过：需要对一个真实业务页面跑完登录后的一条流程，改坏选择器或断言时，报告要指出是哪一步，以及是工具失败还是断言失败。
+阶段 1 还在进行。演示页上的三条用例已经能跑完。验收还要确认：改坏一个选择器或一条断言时，报告能指出是哪一步，以及是工具失败还是断言失败。
 
 ## 阶段 2 要做
 
@@ -79,10 +82,20 @@
 
 `e2e-aware run` 执行手写的 JSON 用例。`e2e-aware ui` 还没接上。
 
+先把演示页开起来，再跑 `cases` 目录里的全部用例：
+
 ```bash
 pnpm install
-pnpm e2e-aware run --case cases/login.json --base-url http://localhost:3000
+python3 -m http.server 4173 --directory mock
 ```
+
+另开一个终端：
+
+```bash
+pnpm e2e-aware run --case cases --base-url http://127.0.0.1:4173
+```
+
+`--case` 也可以指向单个 JSON。`--case cases` 只读这一层目录里的 json。
 
 `pnpm install` 装好依赖后会注册全局命令 `e2e-aware`，之后在任意目录都能用。卸掉这条命令用 `pnpm run uninstall`。
 

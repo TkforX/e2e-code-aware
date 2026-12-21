@@ -3,7 +3,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { BrowserSession, BrowserSessionOptions, ToolResult } from "browser";
 import { approveCase, createDraftCase, type TestCase } from "e2e";
+import { openStore } from "store";
 import { afterEach, expect, test } from "vitest";
+import { execute } from "./main.ts";
 import { loadCases, runCases, type RunDeps } from "./run.ts";
 
 const dirs: string[] = [];
@@ -49,6 +51,71 @@ test("通过的用例写出报告，失败的用例继续往下跑", async () =>
   expect(sessions[0]?.headless).toBe(true);
   const saved = JSON.parse(await readFile(result.runs[0]?.reportPath ?? "", "utf8")) as { status: string };
   expect(saved.status).toBe("failed");
+
+  const store = openStore(join(dir, "e2e.sqlite"));
+  const failed = store.get("run-1");
+  const passed = store.get("run-2");
+  store.close();
+  expect(failed?.steps[0]).toMatchObject({ stepId: "open", status: "failed", actionOk: false, error: "元素找不到" });
+  expect(failed?.steps[0]?.assertionPassed).toBeUndefined();
+  expect(passed?.status).toBe("passed");
+  expect(passed?.steps[0]?.assertionPassed).toBe(true);
+});
+
+test("断言失败写进库，和工具失败分开", async () => {
+  const dir = await makeTemp();
+  const deps = fakeDeps([], [], {
+    assert: async () => ({ ok: true, passed: false, error: "没有看到订单", durationMs: 3 }),
+  });
+  const result = await runCases(
+    [sampleCase("case-1", "创建订单")],
+    { dataDir: dir, headless: true, ignoreHTTPSErrors: false, files: new Map() },
+    deps,
+  );
+
+  expect(result.exitCode).toBe(1);
+  expect(result.runs[0]?.explanation).toMatchObject({ layer: "assertion", stepId: "open" });
+  const store = openStore(join(dir, "e2e.sqlite"));
+  const saved = store.get("run-1");
+  store.close();
+  expect(saved?.steps[0]).toMatchObject({
+    stepId: "open",
+    status: "failed",
+    actionOk: true,
+    assertionPassed: false,
+    error: "没有看到订单",
+  });
+});
+
+test("填写的密码不进库", async () => {
+  const dir = await makeTemp();
+  const deps = fakeDeps([], [], {});
+  await runCases(
+    [passwordCase()],
+    { dataDir: dir, headless: true, ignoreHTTPSErrors: false, files: new Map() },
+    deps,
+  );
+  const bytes = await readFile(join(dir, "e2e.sqlite"));
+  expect(bytes.includes("mock-password")).toBe(false);
+});
+
+test("写库失败时退出码为 1", async () => {
+  const dir = await makeTemp();
+  await writeFile(join(dir, "order.json"), JSON.stringify(sampleCase("case-1", "创建订单")));
+  await mkdir(join(dir, "data", "e2e.sqlite"), { recursive: true });
+  const errors: string[] = [];
+  const code = await execute(
+    ["run", "--case", "order.json", "--data-dir", "data"],
+    { log() {}, error: (message) => errors.push(message) },
+    {
+      cwd: dir,
+      createSession: async () => {
+        throw new Error("不应该打开");
+      },
+    },
+  );
+  expect(code).toBe(1);
+  expect(errors.join("\n").length).toBeGreaterThan(0);
 });
 
 test("没通过审核的用例不会打开浏览器", async () => {
@@ -87,6 +154,11 @@ test("会话起不来时记下错误并继续", async () => {
   expect(result.exitCode).toBe(1);
   expect(result.errors).toEqual(["创建订单：浏览器起不来"]);
   expect(result.runs.map((item) => item.name)).toEqual(["查看订单"]);
+
+  const store = openStore(join(dir, "e2e.sqlite"));
+  const failed = store.get("run-1");
+  store.close();
+  expect(failed).toMatchObject({ status: "failed", goalReached: false, error: "浏览器起不来", steps: [] });
 });
 
 test("上传文件不存在时不打开浏览器", async () => {
@@ -156,6 +228,27 @@ function openSession(artifactDir: string, overrides: Partial<BrowserSession["too
 
 function sampleCase(id: string, name: string, failClick = false): TestCase {
   return approveCase(createDraftCase(sampleInput(id, name, failClick)));
+}
+
+function passwordCase(): TestCase {
+  return approveCase(
+    createDraftCase({
+      id: "login",
+      projectId: "proj-1",
+      name: "登录",
+      origin: "document",
+      sourceDocumentIds: ["doc-1"],
+      steps: [
+        {
+          id: "password",
+          description: "填写密码",
+          action: { type: "fill", target: { label: "密码" }, value: "mock-password" },
+          expectedResult: "密码已填入",
+          assertions: [{ type: "url", expected: "/home" }],
+        },
+      ],
+    }),
+  );
 }
 
 function sampleInput(id: string, name: string, failClick = false) {

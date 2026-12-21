@@ -1,0 +1,96 @@
+{
+  "id": "create-order",
+  "projectId": "local",
+  "name": "登录后创建订单",
+  "description": "登录进入首页，填写客户和金额，提交后看到单号",
+  "status": "approved",
+  "version": 1,
+  "origin": "document",
+  "sourceDocumentIds": ["mock-order"],
+  "codeReferences": [],
+  "preconditions": [
+    {
+      "id": "logged-in",
+      "description": "使用演示账号 tester 登录"
+    }
+  ],
+  "testDataRequirements": [
+    {
+      "id": "account",
+      "name": "测试账号",
+      "description": "演示账号 tester，密码 mock-password"
+    }
+  ],
+  "steps": [
+    {
+      "id": "open",
+      "description": "打开登录页",
+      "action": { "type": "navigate", "url": "/login.html" },
+      "expectedResult": "看到登录表单",
+      "assertions": [{ "type": "visible", "target": { "label": "账号" } }]
+    },
+    {
+      "id": "account",
+      "description": "填写账号",
+      "action": { "type": "fill", "target": { "label": "账号" }, "value": "tester" },
+      "expectedResult": "账号框里是 tester",
+      "assertions": [{ "type": "value", "target": { "label": "账号" }, "expected": "tester" }]
+    },
+    {
+      "id": "password",
+      "description": "填写密码",
+      "action": { "type": "fill", "target": { "label": "密码" }, "value": "mock-password" },
+      "expectedResult": "密码已填入",
+      "assertions": []
+    },
+    {
+      "id": "login",
+      "description": "点击登录",
+      "action": { "type": "click", "target": { "role": "button", "name": "登录" } },
+      "expectedResult": "进入首页",
+      "assertions": [{ "type": "text", "expected": "欢迎，tester" }]
+    },
+    {
+      "id": "open-order",
+      "description": "进入创建订单",
+      "action": { "type": "click", "target": { "role": "link", "name": "创建订单" } },
+      "expectedResult": "看到订单表单",
+      "assertions": [{ "type": "visible", "target": { "label": "客户名称" } }]
+    },
+    {
+      "id": "customer",
+      "description": "填写客户名称",
+      "action": { "type": "fill", "target": { "label": "客户名称" }, "value": "杭州示例商贸" },
+      "expectedResult": "客户名称已填入",
+      "assertions": [{ "type": "value", "target": { "label": "客户名称" }, "expected": "杭州示例商贸" }]
+    },
+    {
+      "id": "amount",
+      "description": "填写金额",
+      "action": { "type": "fill", "target": { "label": "金额" }, "value": "1280" },
+      "expectedResult": "金额已填入",
+      "assertions": [{ "type": "value", "target": { "label": "金额" }, "expected": "1280" }]
+    },
+    {
+      "id": "settlement",
+      "description": "选择结算方式",
+      "action": { "type": "select", "target": { "label": "结算方式" }, "value": "月结" },
+      "expectedResult": "结算方式是月结",
+      "assertions": [{ "type": "value", "target": { "label": "结算方式" }, "expected": "月结" }]
+    },
+    {
+      "id": "submit",
+      "description": "提交订单",
+      "action": { "type": "click", "target": { "role": "button", "name": "提交订单" } },
+      "expectedResult": "看到单号和订单摘要",
+      "assertions": [
+        { "type": "text", "expected": "订单已创建" },
+        { "type": "text", "expected": "单号 SO-1001" },
+        { "type": "text", "expected": "杭州示例商贸，金额 1280，月结" }
+      ]
+    }
+  ],
+  "assertions": [],
+  "createdAt": "2026-12-21T02:00:00.000Z",
+  "updatedAt": "2026-12-21T02:00:00.000Z"
+}

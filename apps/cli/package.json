@@ -16,7 +16,8 @@
   "license": "ISC",
   "dependencies": {
     "browser": "workspace:*",
-    "e2e": "workspace:*"
+    "e2e": "workspace:*",
+    "store": "workspace:*"
   },
   "devDependencies": {
     "@types/node": "^25.9.13",

@@ -1,0 +1,23 @@
+{
+  "name": "store",
+  "$schema": "../../schemas/package.schema.json",
+  "private": true,
+  "version": "1.0.0",
+  "description": "本地 SQLite 执行记录",
+  "type": "module",
+  "main": "index.ts",
+  "scripts": {
+    "test": "vitest run --config ../../vitest.config.ts",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "license": "ISC",
+  "dependencies": {
+    "better-sqlite3": "catalog:"
+  },
+  "devDependencies": {
+    "@types/better-sqlite3": "^9.6.0",
+    "@types/node": "^25.9.13",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}

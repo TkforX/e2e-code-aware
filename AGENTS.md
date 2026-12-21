@@ -2,7 +2,7 @@
 
 `e2e-aware` 是跑在本机的源码感知 E2E 工具。pnpm workspace，包直接跑 TypeScript 源码，没有构建产物。产品边界、阶段和数据结构以 `product.md` 为准。`README.md` 若和代码不一致，以代码和 `product.md` 为准。
 
-当前在阶段 1，只做浏览器执行器。不生成用例，不做审核页、文档解析、SQLite、源码索引和失败分类。上一阶段验收没过，不要提前做依赖它的下一阶段。
+当前在阶段 1，只做浏览器执行器。执行记录写入本地 SQLite。不生成用例，不做审核页、文档解析、源码索引和失败分类。上一阶段验收没过，不要提前做依赖它的下一阶段。
 
 ## 检查
 
@@ -11,6 +11,8 @@ pnpm test
 pnpm --filter browser typecheck
 pnpm --filter browser exec vitest run session.test.ts
 pnpm --filter core typecheck
+pnpm --filter store typecheck
+pnpm --filter e2e-aware-cli typecheck
 ```
 
 根目录 `pnpm test` 跑 `packages/**/*.{test,spec}.ts`。改 `packages/browser` 后，测试和类型检查都要过。没有 `pnpm build`，也不要为了测试去编 `dist/`。
@@ -19,9 +21,10 @@ pnpm --filter core typecheck
 
 - `packages/browser` 是 Playwright 会话和固定工具。阶段 1 的浏览器执行器在这里。
 - `packages/core` 是 Agent 的主循环和调度。它不引用 Playwright，也不绑定某一家模型。浏览器工具由调用方注册进去。
-- `packages/e2e` 是空占位。不要把浏览器实现放进去。
-- `apps/cli`、`apps/ui`、`packages/store` 还没有。不要拆出 API 进程、Agent 进程或索引进程。
-- 使用者的运行数据以后写到项目下的 `.e2e-aware/`。密钥、Cookie、账号不进 Git，也不放进模型上下文。
+- `packages/e2e` 是用例、执行、判定和报告。不要把浏览器实现放进去。
+- `packages/store` 把执行记录写入 `.e2e-aware/e2e.sqlite`。截图和 DOM 快照仍在磁盘上。填写值、密码、Cookie 不进库。
+- `apps/cli` 提供 `e2e-aware run`。`apps/ui` 还没有。不要拆出 API 进程、Agent 进程或索引进程。
+- 使用者的运行数据写到项目下的 `.e2e-aware/`。密钥、Cookie、账号不进 Git，也不放进模型上下文。
 
 `packages/browser` 内部分工：
 

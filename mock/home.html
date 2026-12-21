@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>首页 · 北辰订单台</title>
+    <style>
+      :root {
+        color: #1c2430;
+        background: #eef2f5;
+        font-family: "PingFang SC", "Noto Sans SC", sans-serif;
+      }
+      body {
+        margin: 0;
+      }
+      header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 16px 28px;
+        background: #1f4e79;
+        color: #fff;
+      }
+      header strong {
+        font-size: 18px;
+      }
+      main {
+        max-width: 760px;
+        margin: 28px auto;
+        padding: 0 20px;
+      }
+      section {
+        background: #fff;
+        border: 1px solid #d5dde6;
+        padding: 22px 24px;
+      }
+      h1 {
+        margin: 0 0 8px;
+        font-size: 22px;
+      }
+      p {
+        margin: 0 0 18px;
+        color: #5c6b7a;
+      }
+      a {
+        display: inline-block;
+        background: #1f4e79;
+        color: #fff;
+        text-decoration: none;
+        padding: 9px 14px;
+      }
+      button {
+        border: 1px solid #fff;
+        background: transparent;
+        color: #fff;
+        padding: 6px 10px;
+        font: inherit;
+        cursor: pointer;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <strong>北辰订单台</strong>
+      <button type="button" id="logout">退出</button>
+    </header>
+    <main>
+      <section>
+        <h1 id="welcome">欢迎</h1>
+        <p>今天可以新建销售订单，提交后会生成单号。</p>
+        <a href="orders.html" id="create-order">创建订单</a>
+      </section>
+    </main>
+    <script>
+      const user = sessionStorage.getItem("beichen-user");
+      if (!user) {
+        location.replace("login.html");
+      } else {
+        document.getElementById("welcome").textContent = "欢迎，" + user;
+      }
+      document.getElementById("create-order").addEventListener("click", async (event) => {
+        event.preventDefault();
+        const link = event.currentTarget;
+        link.textContent = "打开中";
+        await waitForNetwork();
+        location.href = "orders.html";
+      });
+      document.getElementById("logout").addEventListener("click", async () => {
+        const button = document.getElementById("logout");
+        button.disabled = true;
+        button.textContent = "退出中";
+        await waitForNetwork();
+        sessionStorage.removeItem("beichen-user");
+        location.href = "login.html";
+      });
+
+      function waitForNetwork() {
+        const ms = 1000 + Math.floor(Math.random() * 1001);
+        return new Promise((resolve) => setTimeout(resolve, ms));
+      }
+    </script>
+  </body>
+</html>
