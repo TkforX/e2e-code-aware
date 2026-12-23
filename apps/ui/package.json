@@ -4,14 +4,20 @@
   "version": "1.0.0",
   "type": "module",
   "description": "本机审核页",
+  "exports": {
+    "./server.ts": "./server.ts"
+  },
   "scripts": {
-    "dev": "vite"
+    "dev": "vite",
+    "typecheck": "vue-tsc --noEmit"
   },
   "dependencies": {
     "vue": "catalog:"
   },
   "devDependencies": {
     "@vitejs/plugin-vue": "6.1.1",
-    "vite": "8.4.4"
+    "typescript": "catalog:",
+    "vite": "8.4.4",
+    "vue-tsc": "3.1.8"
   }
 }

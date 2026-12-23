@@ -1,0 +1,37 @@
+:root {
+  --ink: #1b2420;
+  --paper: #f3efe4;
+  --panel: #fffdf7;
+  --line: #d7d0c0;
+  --rule: #2f5d50;
+  --mark: #c45c26;
+  --muted: #5d675f;
+  --hit: #f3e2b8;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  color: var(--ink);
+  background:
+    linear-gradient(180deg, #e7efe8 0, transparent 180px),
+    var(--paper);
+  font-family: "Songti SC", "Noto Serif SC", "Source Han Serif SC", serif;
+}
+
+button,
+input,
+textarea {
+  font: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+#app {
+  min-height: 100vh;
+}

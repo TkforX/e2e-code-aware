@@ -16,6 +16,25 @@ afterEach(async () => {
   await Promise.all(dirs.splice(0).map((dir) => rm(dir, { recursive: true, force: true })));
 });
 
+test("审核页由 Vue 工程提供", async () => {
+  const dir = await mkdtemp(join(tmpdir(), "e2e-review-page-"));
+  dirs.push(dir);
+  const server = await listenUi({
+    cwd: dir,
+    dataDir: join(dir, "data"),
+    port: 0,
+    createSession: async () => {
+      throw new Error("审核页测试不打开浏览器");
+    },
+  });
+  servers.push(server);
+  const page = await fetch(`${serverUrl(server)}/`);
+  const html = await page.text();
+  expect(page.status).toBe(200);
+  expect(html).toContain('id="app"');
+  expect(html).toContain("/src/main.ts");
+});
+
 test("改草稿不升版本，改已通过的用例会开出下一版草稿", async () => {
   const dir = await mkdtemp(join(tmpdir(), "e2e-review-api-"));
   dirs.push(dir);

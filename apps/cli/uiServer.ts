@@ -2,6 +2,7 @@ import { createServer, type IncomingMessage, type ServerResponse } from "node:ht
 import { readFile } from "node:fs/promises";
 import { extname, join, resolve, sep } from "node:path";
 import type { BrowserSession, BrowserSessionOptions } from "browser";
+import { createUiApp, type ViteDevServer } from "e2e-aware-ui/server.ts";
 import {
   addCaseFile,
   approveCaseFile,
@@ -36,12 +37,23 @@ export async function startUi(options: UiOptions): Promise<void> {
 
 export async function listenUi(options: UiOptions) {
   const caseDir = resolve(options.cwd, "cases");
+  let ui: ViteDevServer | undefined;
   const server = createServer((request, response) => {
-    void handle(request, response, options, caseDir).catch((error: unknown) => {
+    if (!ui) {
+      send(response, 503, { error: "审核页还没准备好" });
+      return;
+    }
+    void handle(request, response, options, caseDir, ui).catch((error: unknown) => {
       const message = error instanceof Error ? error.message : "请求失败";
       if (!response.headersSent) send(response, 500, { error: message });
     });
   });
+  ui = await createUiApp(server);
+  const close = server.close.bind(server);
+  server.close = ((callback) => {
+    void ui?.close();
+    return close(callback);
+  }) as typeof server.close;
   await new Promise<void>((resolveListen) => server.listen(options.port, "127.0.0.1", resolveListen));
   return server;
 }
@@ -51,35 +63,15 @@ async function handle(
   response: ServerResponse,
   options: UiOptions,
   caseDir: string,
+  ui: ViteDevServer,
 ): Promise<void> {
   const url = new URL(request.url ?? "/", "http://127.0.0.1");
-  if (await sendStatic(response, options, url.pathname)) return;
-  if (!url.pathname.startsWith("/api/")) {
+  if (url.pathname.startsWith("/api/")) {
+    if (await sendApi(request, response, options, caseDir, url)) return;
     send(response, 404, { error: "没有这个地址" });
     return;
   }
-  if (await sendApi(request, response, options, caseDir, url)) return;
-  send(response, 404, { error: "没有这个地址" });
-}
-
-async function sendStatic(response: ServerResponse, options: UiOptions, pathname: string): Promise<boolean> {
-  if (pathname === "/" || pathname === "/index.html") {
-    await sendText(response, resolve(options.cwd, "apps/ui/index.html"), "text/html; charset=utf-8");
-    return true;
-  }
-  if (pathname === "/vue.js") {
-    await sendText(
-      response,
-      resolve(options.cwd, "apps/cli/node_modules/vue/dist/vue.global.js"),
-      "text/javascript; charset=utf-8",
-    );
-    return true;
-  }
-  if (pathname === "/app.js") {
-    await sendText(response, resolve(options.cwd, "apps/ui/app.js"), "text/javascript; charset=utf-8");
-    return true;
-  }
-  return false;
+  await serveUi(ui, request, response);
 }
 
 async function sendApi(
@@ -140,10 +132,18 @@ async function sendApi(
   return false;
 }
 
-async function sendText(response: ServerResponse, filePath: string, contentType: string): Promise<void> {
-  const text = await readFile(filePath, "utf8");
-  response.writeHead(200, { "content-type": contentType });
-  response.end(text);
+function serveUi(ui: ViteDevServer, request: IncomingMessage, response: ServerResponse): Promise<void> {
+  return new Promise((resolveServe, rejectServe) => {
+    ui.middlewares(request, response, (error: unknown) => {
+      if (error) {
+        rejectServe(error);
+        return;
+      }
+      if (!response.headersSent) send(response, 404, { error: "没有这个地址" });
+      resolveServe();
+    });
+    response.on("finish", () => resolveServe());
+  });
 }
 
 async function listDocuments(dataDir: string) {

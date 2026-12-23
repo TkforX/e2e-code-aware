@@ -52,7 +52,7 @@
 - `e2e-aware init` 记下项目名称、被测地址和登录方式。
 - `e2e-aware import` 导入 Markdown，并按段落切开。
 - `e2e-aware generate` 从已导入的手册生成草稿。需要 `E2E_MODEL_URL` 和 `E2E_MODEL_KEY`。生成失败时不写出半成品。
-- `e2e-aware ui` 打开本机审核页，包含文档、用例审核、执行过程和报告。
+- `e2e-aware ui` 打开本机审核页。页面是 `apps/ui` 里的 Vue 工程，包含文档、用例审核、执行过程和报告。
 - 审核动作是通过、修改、删除、手写新增。已通过的用例要改时，会开出下一版草稿。
 - 密码写成 `$secret:E2E_PASSWORD` 或 `$secret:E2E_WRONG_PASSWORD`，执行前从环境变量或 `.e2e-aware/secrets.json` 读取。
 - 定位按 ref、role、label、文本、testId、CSS、视觉模板取第一个有值的字段。`visual` 是模板图片路径，只在前面几项都没有时使用。

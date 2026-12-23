@@ -13,6 +13,7 @@ pnpm --filter browser exec vitest run session.test.ts
 pnpm --filter core typecheck
 pnpm --filter store typecheck
 pnpm --filter e2e-aware-cli typecheck
+pnpm --filter e2e-aware-ui typecheck
 ```
 
 根目录 `pnpm test` 跑 `packages/**/*.{test,spec}.ts`。改 `packages/browser` 后，测试和类型检查都要过。没有 `pnpm build`，也不要为了测试去编 `dist/`。
@@ -23,7 +24,7 @@ pnpm --filter e2e-aware-cli typecheck
 - `packages/core` 是 Agent 的主循环和调度。它不引用 Playwright，也不绑定某一家模型。浏览器工具由调用方注册进去。
 - `packages/e2e` 是用例、执行、判定和报告。不要把浏览器实现放进去。
 - `packages/store` 把执行记录写入 `.e2e-aware/e2e.sqlite`。截图和 DOM 快照仍在磁盘上。填写值、密码、Cookie 不进库。
-- `apps/cli` 提供 `e2e-aware run`。`apps/ui` 还没有。不要拆出 API 进程、Agent 进程或索引进程。
+- `apps/cli` 提供 `e2e-aware run` 和 `e2e-aware ui`。`apps/ui` 是 Vue 审核页，由同一条 `ui` 命令提供，不另起前端进程。不要拆出 API 进程、Agent 进程或索引进程。
 - 使用者的运行数据写到项目下的 `.e2e-aware/`。密钥、Cookie、账号不进 Git，也不放进模型上下文。
 
 `packages/browser` 内部分工：

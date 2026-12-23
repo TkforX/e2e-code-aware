@@ -20,8 +20,8 @@
     "browser": "workspace:*",
     "document": "workspace:*",
     "e2e": "workspace:*",
+    "e2e-aware-ui": "workspace:*",
     "store": "workspace:*",
-    "vue": "catalog:",
     "zod": "catalog:"
   },
   "devDependencies": {
