@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { approveCase, createDraftCase, type TestCase } from "./TestCase.ts";
-import { assertGeneratedDrafts, type GenerateCasesInput } from "./TestCaseGenerator.ts";
+import { assertGeneratedDrafts, createCaseGenerator, type GenerateCasesInput } from "./TestCaseGenerator.ts";
 
 const input: GenerateCasesInput = {
   projectId: "proj-1",
@@ -26,6 +26,38 @@ function draft(overrides: Partial<Parameters<typeof createDraftCase>[0]> = {}): 
     ...overrides,
   });
 }
+
+test("假模型生成的草稿带上文档段落", async () => {
+  const generator = createCaseGenerator({
+    async draft() {
+      return [
+        {
+          id: "login",
+          name: "登录",
+          documentId: "doc-1",
+          steps: [
+            {
+              id: "submit",
+              description: "提交",
+              action: { type: "click", target: { role: "button", name: "提交" } },
+              expectedResult: "出现订单号",
+              assertions: [],
+            },
+          ],
+        },
+      ];
+    },
+  });
+  const cases = await generator.generate({
+    projectId: "proj-1",
+    sources: [{ documentId: "doc-1", excerpt: "点击提交订单", heading: "订单", start: 4, end: 10 }],
+  });
+  expect(cases[0]).toMatchObject({
+    status: "draft",
+    origin: "document",
+    sourceSlices: [{ documentId: "doc-1", heading: "订单", start: 4, end: 10 }],
+  });
+});
 
 test("文档生成的结果必须是这次输入里的草稿", () => {
   expect(() => assertGeneratedDrafts([], input)).not.toThrow();

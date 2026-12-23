@@ -1,10 +1,14 @@
 import { z } from "zod";
 import { issueText } from "../issue.ts";
-import { parseTestCase, type TestCase } from "./TestCase.ts";
+import { createDraftCase, parseTestCase, type TestCase } from "./TestCase.ts";
+import type { TestStep } from "./TestStep.ts";
 
 export const documentExcerptSchema = z.strictObject({
   documentId: z.string().min(1, "documentId 不能为空"),
   excerpt: z.string().min(1, "文档片段不能为空"),
+  heading: z.string().optional(),
+  start: z.number().int().nonnegative().optional(),
+  end: z.number().int().nonnegative().optional(),
 });
 
 export const generateCasesInputSchema = z.strictObject({
@@ -15,12 +19,55 @@ export const generateCasesInputSchema = z.strictObject({
 export type DocumentExcerpt = z.infer<typeof documentExcerptSchema>;
 export type GenerateCasesInput = z.infer<typeof generateCasesInputSchema>;
 
-/**
- * Agent 解析测试需求并起草用例的入口。阶段 2 才接模型和文档解析。
- * 实现返回前要过 assertGeneratedDrafts：只能是草稿，来源是 document，文档 id 必须来自这次输入。
- */
+/** 模型只起草这些字段。状态、来源和段落位置由生成器补上。 */
+export interface ModelDraft {
+  id: string;
+  name: string;
+  description?: string;
+  documentId: string;
+  steps: TestStep[];
+}
+
+export interface CaseDraftModel {
+  draft(input: GenerateCasesInput): Promise<readonly ModelDraft[]>;
+}
+
 export interface TestCaseGenerator {
   generate(input: GenerateCasesInput): Promise<readonly TestCase[]>;
+}
+
+export function createCaseGenerator(model: CaseDraftModel): TestCaseGenerator {
+  return {
+    async generate(input) {
+      const parsedInput = generateCasesInputSchema.safeParse(input);
+      if (!parsedInput.success) throw new Error(issueText(parsedInput.error));
+      const drafts = await model.draft(parsedInput.data);
+      const cases = drafts.map((draft) => toDraftCase(parsedInput.data, draft));
+      assertGeneratedDrafts(cases, parsedInput.data);
+      return cases;
+    },
+  };
+}
+
+function toDraftCase(input: GenerateCasesInput, draft: ModelDraft): TestCase {
+  const slices = input.sources
+    .filter((source) => source.documentId === draft.documentId)
+    .map((source) => ({
+      documentId: source.documentId,
+      heading: source.heading ?? "",
+      start: source.start ?? 0,
+      end: source.end ?? source.excerpt.length,
+    }));
+  return createDraftCase({
+    id: draft.id,
+    projectId: input.projectId,
+    name: draft.name,
+    description: draft.description,
+    origin: "document",
+    sourceDocumentIds: [draft.documentId],
+    sourceSlices: slices,
+    steps: draft.steps,
+  });
 }
 
 export function assertGeneratedDrafts(cases: readonly TestCase[], input: GenerateCasesInput): void {

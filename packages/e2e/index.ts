@@ -16,6 +16,7 @@ export {
   testCaseOrigins,
   testCaseSchema,
   testCaseStatuses,
+  sourceSliceSchema,
   testDataRequirementSchema,
   updateDraft,
 } from "./testcase/TestCase.ts";
@@ -27,12 +28,24 @@ export type {
   TestCaseOrigin,
   TestCaseRevision,
   TestCaseStatus,
+  SourceSlice,
   TestDataRequirement,
 } from "./testcase/TestCase.ts";
 export { stepActionSchema, testStepSchema } from "./testcase/TestStep.ts";
 export type { StepAction, TestStep } from "./testcase/TestStep.ts";
-export { assertGeneratedDrafts, documentExcerptSchema, generateCasesInputSchema } from "./testcase/TestCaseGenerator.ts";
-export type { DocumentExcerpt, GenerateCasesInput, TestCaseGenerator } from "./testcase/TestCaseGenerator.ts";
+export {
+  assertGeneratedDrafts,
+  createCaseGenerator,
+  documentExcerptSchema,
+  generateCasesInputSchema,
+} from "./testcase/TestCaseGenerator.ts";
+export type {
+  CaseDraftModel,
+  DocumentExcerpt,
+  GenerateCasesInput,
+  ModelDraft,
+  TestCaseGenerator,
+} from "./testcase/TestCaseGenerator.ts";
 export { E2EExecutor } from "./executor/E2EExecutor.ts";
 export type { E2EExecutorOptions, ExecutorTools } from "./executor/E2EExecutor.ts";
 export { CANCELLED_ERROR, TestEvaluator, failureLayers } from "./evaluator/TestEvaluator.ts";
@@ -54,5 +67,14 @@ export type {
   CodeReference,
   CodeSymbol,
 } from "./knowledge/CodeKnowledgeService.ts";
+export {
+  addCaseFile,
+  approveCaseFile,
+  deleteCaseFile,
+  listCaseFiles,
+  readCaseFile,
+  updateCaseFile,
+  writeCaseFile,
+} from "./review/CaseLibrary.ts";
 export { buildTestReport } from "./report/TestReport.ts";
 export type { AssertionReport, StepReport, TestReport } from "./report/TestReport.ts";

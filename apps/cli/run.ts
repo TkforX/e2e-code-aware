@@ -4,7 +4,8 @@ import { join, resolve } from "node:path";
 import type { BrowserSession, BrowserSessionOptions } from "browser";
 import { E2EExecutor, TestEvaluator, parseTestCase } from "e2e";
 import type { FailureExplanation, TestCase, TestReport } from "e2e";
-import { openStore, type ExecutionStore } from "store";
+import { openLibrary, openStore, type ExecutionStore } from "store";
+import { injectSecrets } from "./secrets.ts";
 import { caseRecord, executionRecord, failedStartRecord } from "./record.ts";
 
 export interface RunConfig {
@@ -99,6 +100,7 @@ async function runOne(
   const artifactDir = join(config.dataDir, "artifacts", executionId);
   let session: BrowserSession | undefined;
   try {
+    const executable = await injectSecrets(testCase, config.dataDir, process.env);
     session = await deps.createSession({
       artifactDir,
       signal: config.signal,
@@ -115,7 +117,7 @@ async function runOne(
       collectEvidence: () => ({ network: session?.networkLog() ?? [], console: session?.consoleLog() ?? [] }),
       createId: () => executionId,
     });
-    const report = await executor.run(testCase);
+    const report = await executor.run(executable);
     const reportPath = join(config.dataDir, "reports", `${executionId}.json`);
     await mkdir(join(config.dataDir, "reports"), { recursive: true });
     await writeFile(reportPath, `${JSON.stringify(report, null, 2)}\n`);
@@ -123,6 +125,7 @@ async function runOne(
     const run = { name: testCase.name, report, reportPath, ...(explanation ? { explanation } : {}) };
     const writeError = saveRecord(store, testCase, executionRecord(report, reportPath));
     if (writeError) return { run, error: `${testCase.name}：执行记录没有写入：${writeError}` };
+    saveSuggestions(config.dataDir, testCase, report);
     return { run };
   } catch (error) {
     const message = error instanceof Error && error.message ? error.message : "执行失败";
@@ -131,6 +134,26 @@ async function runOne(
     return { error: `${testCase.name}：${message}` };
   } finally {
     await session?.close();
+  }
+}
+
+/** 建议先记下。已通过的用例要等人确认后才开新版本。 */
+function saveSuggestions(dataDir: string, testCase: TestCase, report: TestReport): void {
+  const library = openLibrary(join(dataDir, "e2e.sqlite"));
+  try {
+    for (const step of report.steps) {
+      if (step.status !== "passed" || !step.resolved) continue;
+      library.saveSuggestion({
+        id: `${testCase.id}:${testCase.version}:${step.stepId}`,
+        caseId: testCase.id,
+        caseVersion: testCase.version,
+        stepId: step.stepId,
+        target: step.resolved,
+        status: "pending",
+      });
+    }
+  } finally {
+    library.close();
   }
 }
 

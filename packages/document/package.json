@@ -1,0 +1,19 @@
+{
+  "name": "document",
+  "$schema": "../../schemas/package.schema.json",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Markdown 操作手册切片",
+  "type": "module",
+  "main": "index.ts",
+  "scripts": {
+    "test": "vitest run --config ../../vitest.config.ts",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "license": "ISC",
+  "devDependencies": {
+    "@types/node": "^25.9.13",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}

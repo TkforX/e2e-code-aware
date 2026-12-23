@@ -16,8 +16,10 @@
   "license": "ISC",
   "dependencies": {
     "browser": "workspace:*",
+    "document": "workspace:*",
     "e2e": "workspace:*",
-    "store": "workspace:*"
+    "store": "workspace:*",
+    "vue": "catalog:"
   },
   "devDependencies": {
     "@types/node": "^25.9.13",

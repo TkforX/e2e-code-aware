@@ -1,0 +1,17 @@
+{
+  "name": "e2e-aware-ui",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "本机审核页",
+  "scripts": {
+    "dev": "vite"
+  },
+  "dependencies": {
+    "vue": "catalog:"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "^6.1.1",
+    "vite": "^8.4.4"
+  }
+}

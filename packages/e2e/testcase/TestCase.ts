@@ -13,6 +13,13 @@ export const preconditionSchema = z.strictObject({
   description: z.string().min(1, "前置条件要有说明"),
 });
 
+export const sourceSliceSchema = z.strictObject({
+  documentId: z.string().min(1),
+  heading: z.string(),
+  start: z.number().int().nonnegative(),
+  end: z.number().int().nonnegative(),
+});
+
 export const testDataRequirementSchema = z.strictObject({
   id: z.string().min(1, "测试数据 id 不能为空"),
   name: z.string().min(1, "测试数据要有名称"),
@@ -31,6 +38,8 @@ export const testCaseSchema = z
     version: z.number().int().positive("版本必须是正整数"),
     origin: z.enum(testCaseOrigins),
     sourceDocumentIds: z.array(z.string().min(1)),
+    /** 审核时用来跳回手册里的段落。旧用例可以没有这项。 */
+    sourceSlices: z.array(sourceSliceSchema).default([]),
     codeReferences: z.array(codeReferenceSchema),
     preconditions: z.array(preconditionSchema),
     testDataRequirements: z.array(testDataRequirementSchema),
@@ -59,6 +68,7 @@ export type TestCaseOrigin = TestCase["origin"];
 export type TestCaseStatus = TestCase["status"];
 export type Precondition = z.infer<typeof preconditionSchema>;
 export type TestDataRequirement = z.infer<typeof testDataRequirementSchema>;
+export type SourceSlice = z.infer<typeof sourceSliceSchema>;
 
 export interface DraftCaseInput {
   id: string;
@@ -67,6 +77,7 @@ export interface DraftCaseInput {
   description?: string;
   origin: TestCaseOrigin;
   sourceDocumentIds?: readonly string[];
+  sourceSlices?: readonly SourceSlice[];
   codeReferences?: readonly CodeReference[];
   preconditions?: readonly Precondition[];
   testDataRequirements?: readonly TestDataRequirement[];
@@ -79,6 +90,7 @@ export interface TestCaseRevision {
   name?: string;
   description?: string;
   sourceDocumentIds?: readonly string[];
+  sourceSlices?: readonly SourceSlice[];
   codeReferences?: readonly CodeReference[];
   preconditions?: readonly Precondition[];
   testDataRequirements?: readonly TestDataRequirement[];
@@ -105,6 +117,7 @@ export function createDraftCase(input: DraftCaseInput, now?: () => Date): TestCa
     version: input.version ?? 1,
     origin: input.origin,
     sourceDocumentIds: [...(input.sourceDocumentIds ?? [])],
+    sourceSlices: [...(input.sourceSlices ?? [])],
     codeReferences: [...(input.codeReferences ?? [])],
     preconditions: [...(input.preconditions ?? [])],
     testDataRequirements: [...(input.testDataRequirements ?? [])],
@@ -175,6 +188,7 @@ function apply(
     version: change.version,
     origin: testCase.origin,
     sourceDocumentIds: [...(patch.sourceDocumentIds ?? testCase.sourceDocumentIds)],
+    sourceSlices: [...(patch.sourceSlices ?? testCase.sourceSlices)],
     codeReferences: [...(patch.codeReferences ?? testCase.codeReferences)],
     preconditions: [...(patch.preconditions ?? testCase.preconditions)],
     testDataRequirements: [...(patch.testDataRequirements ?? testCase.testDataRequirements)],

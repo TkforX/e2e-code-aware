@@ -21,8 +21,8 @@ test("帮助走标准输出，错误走标准错误", async () => {
   expect(io.errors).toEqual([]);
 
   const bad = capture();
-  expect(await execute(["ui"], bad, unusedDeps())).toBe(1);
-  expect(bad.errors[0]).toContain("审核页还没接到这条命令");
+  expect(await execute(["nope"], bad, unusedDeps())).toBe(1);
+  expect(bad.errors[0]).toContain("没有这个命令：nope");
 });
 
 test("命令把通过和失败的结论打出来", async () => {

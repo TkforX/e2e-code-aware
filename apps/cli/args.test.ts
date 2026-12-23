@@ -18,7 +18,7 @@ test("help 说明全部命令，也可以只看一条", () => {
 test("没有命令或未知命令会带上说明", () => {
   expect(errorOf([])).toContain("要指定命令");
   expect(errorOf([])).toContain("e2e-aware run");
-  expect(parseArgs(["ui"])).toMatchObject({ type: "error" });
+  expect(parseArgs(["ui"])).toMatchObject({ type: "ui", port: 4177 });
   expect(errorOf(["nope"])).toContain("没有这个命令：nope");
 });
 

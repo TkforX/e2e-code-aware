@@ -1,0 +1,46 @@
+{
+  "id": "broken-assertion",
+  "projectId": "local",
+  "name": "断言写错",
+  "description": "登录动作能完成，但断言文本写错，用来确认断言失败",
+  "status": "approved",
+  "version": 1,
+  "origin": "document",
+  "sourceDocumentIds": ["mock-login"],
+  "codeReferences": [],
+  "preconditions": [],
+  "testDataRequirements": [],
+  "steps": [
+    {
+      "id": "open",
+      "description": "打开登录页",
+      "action": { "type": "navigate", "url": "/login.html" },
+      "expectedResult": "看到登录表单",
+      "assertions": [{ "type": "visible", "target": { "label": "账号" } }]
+    },
+    {
+      "id": "account",
+      "description": "填写账号",
+      "action": { "type": "fill", "target": { "label": "账号" }, "value": "tester" },
+      "expectedResult": "账号框里是 tester",
+      "assertions": [{ "type": "value", "target": { "label": "账号" }, "expected": "tester" }]
+    },
+    {
+      "id": "password",
+      "description": "填写密码",
+      "action": { "type": "fill", "target": { "label": "密码" }, "value": "mock-password" },
+      "expectedResult": "密码已填入",
+      "assertions": []
+    },
+    {
+      "id": "submit",
+      "description": "点击登录",
+      "action": { "type": "click", "target": { "role": "button", "name": "登录" } },
+      "expectedResult": "断言会失败",
+      "assertions": [{ "type": "text", "expected": "欢迎，不存在的人" }]
+    }
+  ],
+  "assertions": [],
+  "createdAt": "2026-12-21T06:00:00.000Z",
+  "updatedAt": "2026-12-21T06:00:00.000Z"
+}
