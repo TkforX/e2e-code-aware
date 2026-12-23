@@ -41,10 +41,9 @@
 - 库里只记用例身份、步骤说明、执行结果和产物路径。填写值和密码留在用例文件里，不进 SQLite。
 - 失败时命令行会写出是哪一步，以及是动作没做完还是断言不成立。
 - `mock/` 是本地演示页：登录、首页、创建订单。演示账号是 `tester`，密码是 `mock-password`，只存在这些页面里。
-- `cases/` 里仍留着手写用例 `login.json` 和 `login-failed.json`。`create-order.json` 后来被阶段 2 生成的用例覆盖。
 - `cases/acceptance/` 里有两条故意失败的用例：`broken-selector.json` 点击不存在的按钮，`broken-assertion.json` 断言一段不会出现的文本。
 
-演示页上的三条通过用例已经能跑完。两条失败用例也跑过：选择器写错停在 `click`，命令行写「动作没做完」；断言写错停在 `submit`，命令行写「断言不成立」。报告里前者 `actionOk` 为 false，后者 `actionOk` 为 true 且 `assertionPassed` 为 false。
+两条失败用例跑过：选择器写错停在 `click`，命令行写「动作没做完」；断言写错停在 `submit`，命令行写「断言不成立」。报告里前者 `actionOk` 为 false，后者 `actionOk` 为 true 且 `assertionPassed` 为 false。
 
 ## 阶段 2 已完成
 
@@ -56,9 +55,11 @@
 - `e2e-aware ui` 打开本机审核页，包含文档、用例审核、执行过程和报告。
 - 审核动作是通过、修改、删除、手写新增。已通过的用例要改时，会开出下一版草稿。
 - 密码写成 `$secret:E2E_PASSWORD` 或 `$secret:E2E_WRONG_PASSWORD`，执行前从环境变量或 `.e2e-aware/secrets.json` 读取。
+- 定位按 ref、role、label、文本、testId、CSS、视觉模板取第一个有值的字段。`visual` 是模板图片路径，只在前面几项都没有时使用。
+- 断言按这个顺序使用：Playwright 的 url、title、visible、hidden、text、value、checked，然后是接口状态 `api`、数据库 `database`、DOM `dom`、视觉对比 `visual`，最后才是模型判断 `model`。模型判断只处理前面几类写不成规则的结果，并且要配置模型。
 - 某步跑通后，把成功的定位写回该步骤。版本和审核状态不变。
 
-验收用 `mock/manual.md` 生成了 `login-success`、`login-failure`、`create-order`。审核时把「创建订单」改成链接，把提交按钮改成「提交订单」。通过后三条都是版本 1，各连续跑了两次。每步有截图和断言。CI 会再跑这三条，并确认故意写错的断言退出码非 0。断言按 Playwright、接口状态、数据库、DOM、视觉对比、模型判断的顺序使用。模型判断只处理前面几类写不成规则的结果。
+验收用 `mock/manual.md` 生成了 `cases/login-success.json`、`cases/login-failure.json`、`cases/create-order.json`。审核时把「创建订单」改成链接，把提交按钮改成「提交订单」，并给填写密码的步骤补上了值断言。通过后三条都是版本 1，各连续跑了两次。每步有截图和断言。`.github/workflows/ci.yml` 会再跑这三条，并确认故意写错的断言退出码非 0。
 
 ## 阶段 3 要做
 
@@ -94,7 +95,7 @@ pnpm e2e-aware import --doc mock/manual.md
 
 ```bash
 cp .env.example .env
-# 填上 E2E_MODEL_URL 和 E2E_MODEL_KEY
+# 填上 E2E_MODEL_URL、E2E_MODEL_KEY、E2E_PASSWORD、E2E_WRONG_PASSWORD
 pnpm e2e-aware generate
 pnpm e2e-aware ui
 ```
@@ -128,7 +129,7 @@ E2E_PASSWORD=mock-password pnpm e2e-aware run --case cases/acceptance --base-url
 
 常用参数有 `--data-dir`、`--storage-state`、`--timeout`、`--file <id>=<path>`、`--headed`、`--ignore-https-errors`。
 
-数据结构和每阶段的验收标准见 [product.md](product.md)。
+推送到 GitHub 后，CI 会跑单测和演示用例。数据结构和每阶段的验收标准见 [product.md](product.md)。
 
 ## 开发环境
 
