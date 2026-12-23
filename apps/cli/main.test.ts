@@ -25,6 +25,22 @@ test("帮助走标准输出，错误走标准错误", async () => {
   expect(bad.errors[0]).toContain("没有这个命令：nope");
 });
 
+test("没有模型地址或密钥时，generate 和 ui 都不启动", async () => {
+  const generateIo = capture();
+  expect(await execute(["generate"], generateIo, unusedDeps())).toBe(1);
+  expect(generateIo.errors[0]).toContain("没有配置模型，不能启动。");
+  expect(generateIo.errors[0]).toContain("E2E_MODEL_URL");
+  expect(generateIo.errors[0]).toContain("E2E_MODEL_KEY");
+
+  const uiIo = capture();
+  expect(await execute(["ui"], uiIo, unusedDeps())).toBe(1);
+  expect(uiIo.errors[0]).toContain("没有配置模型，不能启动。");
+
+  const half = capture();
+  expect(await execute(["ui"], half, { ...unusedDeps(), env: { E2E_MODEL_URL: "https://example/v1" } })).toBe(1);
+  expect(half.errors[0]).toContain("缺少：E2E_MODEL_KEY");
+});
+
 test("命令把通过和失败的结论打出来", async () => {
   const dir = await mkdtemp(join(tmpdir(), "e2e-cli-"));
   dirs.push(dir);
@@ -94,9 +110,10 @@ function capture(): CliIO & { logs: string[]; errors: string[] } {
   };
 }
 
-function unusedDeps(): RunDeps & { cwd: string } {
+function unusedDeps(): RunDeps & { cwd: string; env: NodeJS.ProcessEnv } {
   return {
     cwd: "/tmp",
+    env: {},
     createSession: async () => {
       throw new Error("不应该打开浏览器");
     },

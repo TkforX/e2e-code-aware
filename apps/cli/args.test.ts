@@ -57,6 +57,25 @@ test("run 收下用例、地址、证书开关、超时和上传文件", () => {
   expect(command.options.files.get("note")).toBe("./note.txt");
 });
 
+test("init 在 storageState 登录时要带上状态文件", () => {
+  expect(
+    parseArgs([
+      "init",
+      "--name",
+      "北辰订单台",
+      "--base-url",
+      "http://127.0.0.1:4173",
+      "--login-method",
+      "storageState",
+      "--storage-state",
+      "state.json",
+    ]),
+  ).toMatchObject({ type: "init", loginMethod: "storageState", storageStatePath: "state.json" });
+  expect(errorOf(["init", "--name", "北辰", "--base-url", "http://127.0.0.1:4173", "--login-method", "storageState"])).toContain(
+    "--storage-state",
+  );
+});
+
 test("缺用例、重复选项和坏的上传参数会拒绝", () => {
   expect(errorOf(["run"])).toContain("要指定 --case");
   expect(errorOf(["run", "--case", "a.json", "--case", "b.json"])).toContain("选项重复：--case");

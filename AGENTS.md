@@ -53,7 +53,7 @@ pnpm --filter e2e-aware-cli typecheck
 
 超时和取消要把 `AbortSignal` 传进 Playwright。只给 Promise 加超时不够，浏览器操作还在跑。进程退出时同步杀掉浏览器子进程，见 `session.ts`。
 
-定位取第一个有值的字段，顺序是 ref、role、label、text、testId、css。`name` 只和 `role` 一起用。ref 只对最近一次 ai 快照有效。导航、再次 snapshot、切换标签页都会让旧 ref 失效。写回用例用结果里的 `resolved`，那里没有 ref。快照必须用 ai 模式，default 快照会让 Playwright 的 ref 失效。
+定位取第一个有值的字段，顺序是 ref、role、label、text、testId、css、visual。`name` 只和 `role` 一起用。ref 只对最近一次 ai 快照有效。导航、再次 snapshot、切换标签页都会让旧 ref 失效。写回用例用结果里的 `resolved`，那里没有 ref。快照必须用 ai 模式，default 快照会让 Playwright 的 ref 失效。
 
 多个元素命中时当成工具失败，文案是「定位到了多个元素，改用快照 ref」。不要关掉 strict mode 去点第一个。
 
@@ -61,14 +61,63 @@ pnpm --filter e2e-aware-cli typecheck
 
 每个用例一个浏览器上下文。现在一次 `createBrowserSession` 就是一次会话。
 
-## 写法
 
-相对导入带 `.ts` 后缀。类型用 `import type`。`verbatimModuleSyntax` 和 `strict` 开着。
+## Code Quality Principles
 
-注释写为什么，用中文，和现有代码一致。公共工具的 description 要写清失败条件和失效时机，模型只看这段文字。
+### 1. Readability First
 
-共享依赖版本放在 `pnpm-workspace.yaml` 的 catalog 里，包里写 `"catalog:"`。
+- Prioritize readability and maintainability over fewer lines of code.
+- Prefer explicit control flow over clever expressions.
+- Avoid deeply nested conditions and callbacks.
+- Use meaningful names for variables, functions, classes, and types.
+- Keep functions focused on a single responsibility.
+- Prefer early returns (Guard Clauses) to reduce nesting.
+- Avoid unnecessary abstractions and over-engineering.
 
-测试放在被测文件旁边，文件名 `*.test.ts`。断言要能区分工具失败和断言失败。
+### 2. Regex and Parsing
 
-提交说明用中文。用户没要求时不要提交。
+- Avoid complex regular expressions when standard APIs or dedicated parsers are available.
+- Prefer built-in APIs such as URL, JSON.parse, and Node.js path.
+- Never use a single complex regex to handle multiple parsing responsibilities.
+- Complex regex must have a descriptive name and an explanation.
+- Use AST or dedicated parsers for structured or nested syntax.
+
+### 3. Code Reuse
+
+- Search the existing codebase before implementing new utilities.
+- Reuse existing functions, types, and abstractions whenever appropriate.
+- Do not duplicate existing business logic.
+- Extract shared logic when multiple modules have the same stable behavior.
+- Follow the Rule of Three for identifying reusable abstractions.
+- Do not create generic utils or helpers without a clear responsibility.
+- Avoid premature abstraction.
+
+### 4. Module Boundaries
+
+- Keep business logic separate from infrastructure and orchestration.
+- Place domain-specific logic in its corresponding domain package.
+- Place browser-specific implementations in the browser package.
+- Place generic orchestration and runtime capabilities in core.
+- Avoid circular dependencies and unnecessary cross-package coupling.
+
+### 5. Refactoring
+
+- Review generated code after implementation.
+- Identify duplicated logic, complex expressions, and unnecessary abstractions.
+- Simplify code without changing its behavior.
+- Preserve existing public APIs unless explicitly requested.
+- Add or update tests when refactoring behavior-sensitive code.
+- Avoid unrelated refactoring outside the task scope.
+
+### 6. Mandatory Self-Review
+
+Before completing a task, review:
+
+- Can complex regex be replaced with standard APIs?
+- Is any logic duplicated elsewhere?
+- Should any shared functionality be extracted?
+- Are functions and modules maintaining clear responsibilities?
+- Can nested conditions and complex expressions be simplified?
+- Are there unnecessary dependencies or abstractions?
+
+Run relevant tests, type checks, and lint checks after changes.

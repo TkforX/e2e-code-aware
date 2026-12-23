@@ -1,0 +1,54 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    env:
+      E2E_PASSWORD: mock-password
+      E2E_WRONG_PASSWORD: wrong-password
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.4.1
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 25
+          cache: pnpm
+      - name: 安装依赖
+        run: pnpm install
+      - name: 安装 Chromium
+        run: pnpm --filter browser exec playwright install --with-deps chromium
+      - name: 单测
+        run: pnpm test
+      - name: 启动演示页
+        run: |
+          python3 -m http.server 4173 --directory mock &
+          for i in $(seq 1 30); do
+            if curl -sf -o /dev/null http://127.0.0.1:4173/login.html; then
+              exit 0
+            fi
+            sleep 1
+          done
+          echo "演示页没有起来"
+          exit 1
+      - name: 跑三条已通过用例
+        run: |
+          pnpm e2e-aware run --case cases/login-success.json --base-url http://127.0.0.1:4173
+          pnpm e2e-aware run --case cases/login-failure.json --base-url http://127.0.0.1:4173
+          pnpm e2e-aware run --case cases/create-order.json --base-url http://127.0.0.1:4173
+      - name: 失败用例退出码非 0
+        run: |
+          set +e
+          pnpm e2e-aware run --case cases/acceptance/broken-assertion.json --base-url http://127.0.0.1:4173
+          code=$?
+          set -e
+          if [ "$code" -eq 0 ]; then
+            echo "故意失败的用例却通过了"
+            exit 1
+          fi
+          echo "失败用例退出码是 $code"

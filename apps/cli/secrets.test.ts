@@ -28,14 +28,16 @@ test("占位符换成密钥，用例对象里的原文不被改掉", async () =>
           description: "填写密码",
           action: { type: "fill", target: { label: "密码" }, value: "$secret:E2E_PASSWORD" },
           expectedResult: "密码已填入",
-          assertions: [],
+          assertions: [{ type: "value", target: { label: "密码" }, expected: "$secret:E2E_PASSWORD" }],
         },
       ],
     }),
   );
   const injected = await injectSecrets(testCase, dir, {});
   expect(injected.steps[0]?.action).toMatchObject({ value: "from-file" });
+  expect(injected.steps[0]?.assertions[0]).toMatchObject({ expected: "from-file" });
   expect(testCase.steps[0]?.action).toMatchObject({ value: "$secret:E2E_PASSWORD" });
+  expect(testCase.steps[0]?.assertions[0]).toMatchObject({ expected: "$secret:E2E_PASSWORD" });
   const envWins = await injectSecrets(testCase, dir, { E2E_PASSWORD: "from-env" });
   expect(envWins.steps[0]?.action).toMatchObject({ value: "from-env" });
   await expect(injectSecrets(testCase, dir, {})).resolves.toBeTruthy();

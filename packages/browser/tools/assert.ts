@@ -1,11 +1,17 @@
+import { isAbsolute, resolve } from "node:path";
+import Database from "better-sqlite3";
 import type { Locator } from "playwright";
-import { describeTarget, resolveLocator } from "../locator/target.ts";
+import { locateTarget } from "../locator/resolve.ts";
+import { describeTarget } from "../locator/target.ts";
+import { imagesMatch } from "../locator/visual.ts";
 import type { ToolContext } from "../runtime/context.ts";
 import {
   AMBIGUOUS_TARGET_ERROR,
   elapsed,
   errorText,
   failure,
+  isAmbiguousTarget,
+  isBrowserClosed,
   issueMessage,
   operation,
   unavailable,
@@ -57,6 +63,16 @@ export async function assert(ctx: ToolContext, assertion: Assertion): Promise<To
       return assertValue(ctx, value.target, value.expected);
     case "checked":
       return assertChecked(ctx, value.target, value.expected);
+    case "api":
+      return assertApi(ctx, value.url, value.status, value.method);
+    case "database":
+      return assertDatabase(ctx, value.sql, value.expected, value.file);
+    case "dom":
+      return assertDom(ctx, value.expected, value.target);
+    case "visual":
+      return assertVisual(ctx, value.expected, value.target);
+    case "model":
+      return assertModel(ctx, value.expected);
     default: {
       const unreachable: never = value;
       return unreachable;
@@ -72,7 +88,7 @@ function expectState(
 ): Promise<ToolResult> {
   return expectCondition(
     ctx,
-    () => resolveLocator(ctx.getPage(), target).waitFor({ state, ...operation(ctx) }),
+    async () => (await locateTarget(ctx, target)).waitFor({ state, ...operation(ctx) }),
     message,
   );
 }
@@ -80,11 +96,13 @@ function expectState(
 async function assertValue(ctx: ToolContext, target: LocatorTarget, expected: string): Promise<ToolResult> {
   const started = Date.now();
   try {
-    const locator = resolveLocator(ctx.getPage(), target);
+    const locator = await locateTarget(ctx, target);
     await locator.waitFor({ state: "attached", ...operation(ctx) });
     const actual = await locator.inputValue(operation(ctx));
     if (actual === expected) return { ok: true, passed: true, durationMs: elapsed(started) };
-    return { ok: true, passed: false, error: `当前值是「${actual}」，期望「${expected}」`, durationMs: elapsed(started) };
+    const secret = (await locator.getAttribute("type")) === "password";
+    const error = secret ? "密码和期望不一致" : `当前值是「${actual}」，期望「${expected}」`;
+    return { ok: true, passed: false, error, durationMs: elapsed(started) };
   } catch (error) {
     return finishCheck(ctx, started, error, () => `没有读到${describeTarget(target)}的值`);
   }
@@ -95,7 +113,7 @@ async function assertChecked(ctx: ToolContext, target: LocatorTarget, expected: 
   const message = () => (expected ? `${describeTarget(target)}没有被勾选` : `${describeTarget(target)}仍然被勾选`);
   let locator: Locator;
   try {
-    locator = resolveLocator(ctx.getPage(), target);
+    locator = await locateTarget(ctx, target);
     await locator.waitFor({ state: "attached", ...operation(ctx) });
   } catch (error) {
     return finishCheck(ctx, started, error, () => `没有看到${describeTarget(target)}`);
@@ -144,8 +162,8 @@ async function finishCheck(
   const durationMs = elapsed(started);
   if (ctx.signal.aborted) return { ok: false, error: "操作已取消", durationMs };
   const raw = errorText(error);
-  if (/has been closed|Target closed|Browser closed/i.test(raw)) return { ok: false, error: "浏览器已关闭", durationMs };
-  if (/strict mode violation/i.test(raw)) return { ok: false, error: AMBIGUOUS_TARGET_ERROR, durationMs };
+  if (isBrowserClosed(raw)) return { ok: false, error: "浏览器已关闭", durationMs };
+  if (isAmbiguousTarget(raw)) return { ok: false, error: AMBIGUOUS_TARGET_ERROR, durationMs };
   try {
     return { ok: true, passed: false, error: await message(), durationMs };
   } catch {
@@ -175,5 +193,86 @@ async function waitForText(ctx: ToolContext, expected: string, target?: LocatorT
     await page.getByText(expected).first().waitFor({ state: "visible", ...operation(ctx) });
     return;
   }
-  await resolveLocator(page, target).filter({ hasText: expected }).waitFor({ state: "visible", ...operation(ctx) });
+  await (await locateTarget(ctx, target)).filter({ hasText: expected }).waitFor({ state: "visible", ...operation(ctx) });
+}
+
+async function assertApi(ctx: ToolContext, url: string, status: number, method?: string): Promise<ToolResult> {
+  const started = Date.now();
+  const deadline = started + ctx.timeoutMs;
+  while (Date.now() <= deadline) {
+    if (ctx.signal.aborted) return { ok: false, error: "操作已取消", durationMs: elapsed(started) };
+    const hit = ctx.networkLog().find((entry) => entry.url.includes(url) && (!method || entry.method === method));
+    if (hit?.status !== undefined) {
+      if (hit.status === status) return { ok: true, passed: true, durationMs: elapsed(started) };
+      return {
+        ok: true,
+        passed: false,
+        error: `接口 ${hit.url} 的状态是 ${hit.status}，期望 ${status}`,
+        durationMs: elapsed(started),
+      };
+    }
+    await waitForMs(50, ctx.signal);
+  }
+  return { ok: true, passed: false, error: `没有看到接口 ${url}`, durationMs: elapsed(started) };
+}
+
+function assertDatabase(ctx: ToolContext, sql: string, expected: string, file?: string): ToolResult {
+  const started = Date.now();
+  const path = file ?? ctx.databasePath;
+  if (!path) return failure("没有数据库文件", elapsed(started));
+  if (!/^\s*select\b/i.test(sql) || sql.includes(";")) return failure("数据库断言只接受一条 SELECT", elapsed(started));
+  const resolved = isAbsolute(path) ? path : resolve(ctx.visualRoot ?? process.cwd(), path);
+  let db: Database.Database | undefined;
+  try {
+    db = new Database(resolved, { readonly: true, fileMustExist: true });
+    const row = db.prepare(sql).get() as Record<string, unknown> | undefined;
+    const actual = row ? String(Object.values(row)[0] ?? "") : "";
+    if (actual === expected) return { ok: true, passed: true, durationMs: elapsed(started) };
+    return { ok: true, passed: false, error: `查询结果是「${actual}」，期望「${expected}」`, durationMs: elapsed(started) };
+  } catch (error) {
+    return failure(error instanceof Error ? error.message : "数据库查询失败", elapsed(started));
+  } finally {
+    db?.close();
+  }
+}
+
+async function assertDom(ctx: ToolContext, expected: string, target?: LocatorTarget): Promise<ToolResult> {
+  return expectCondition(
+    ctx,
+    async () => {
+      const text = target
+        ? await (await locateTarget(ctx, target)).innerText(operation(ctx))
+        : await ctx.getPage().locator("body").innerText(operation(ctx));
+      if (!text.includes(expected)) throw new Error("dom mismatch");
+    },
+    () => (target ? `${describeTarget(target)}的 DOM 里没有「${expected}」` : `页面 DOM 里没有「${expected}」`),
+  );
+}
+
+async function assertVisual(ctx: ToolContext, expected: string, target?: LocatorTarget): Promise<ToolResult> {
+  const started = Date.now();
+  try {
+    const path = ctx.nextScreenshotPath();
+    if (target) await (await locateTarget(ctx, target)).screenshot({ path, ...operation(ctx) });
+    else await ctx.getPage().screenshot({ path, ...operation(ctx) });
+    const matched = await imagesMatch(path, expected, ctx.visualRoot);
+    if (matched) return { ok: true, passed: true, durationMs: elapsed(started) };
+    return { ok: true, passed: false, error: `截图和「${expected}」不一致`, durationMs: elapsed(started) };
+  } catch (error) {
+    return finishCheck(ctx, started, error, () => `没有完成视觉对比「${expected}」`);
+  }
+}
+
+async function assertModel(ctx: ToolContext, expected: string): Promise<ToolResult> {
+  const started = Date.now();
+  if (!ctx.judge) return failure("没有配置模型，不能做模型判断", elapsed(started));
+  try {
+    const screenshotPath = ctx.nextScreenshotPath();
+    await ctx.getPage().screenshot({ path: screenshotPath, ...operation(ctx) });
+    const passed = await ctx.judge({ expected, screenshotPath, url: ctx.getPage().url() });
+    if (passed) return { ok: true, passed: true, durationMs: elapsed(started) };
+    return { ok: true, passed: false, error: `模型判断不满足「${expected}」`, durationMs: elapsed(started) };
+  } catch (error) {
+    return finishCheck(ctx, started, error, () => "模型判断没有做完");
+  }
 }

@@ -7,17 +7,17 @@ settings:
 catalogs:
   default:
     '@langchain/core':
-      specifier: 1.5.6
-      version: 1.5.6
-    '@langchain/langgraph':
-      specifier: 1.8.1
-      version: 1.8.1
+      specifier: 1.5.7
+      version: 1.5.7
+    '@types/node':
+      specifier: 25.9.13
+      version: 25.9.13
     better-sqlite3:
       specifier: 13.2.0
       version: 13.2.0
-    playwright:
-      specifier: 1.66.0
-      version: 1.66.0
+    pngjs:
+      specifier: 7.0.0
+      version: 7.0.0
     typescript:
       specifier: 6.0.3
       version: 6.0.3
@@ -36,26 +36,26 @@ importers:
   .:
     dependencies:
       better-sqlite3:
-        specifier: 'catalog:'
+        specifier: 13.2.0
         version: 13.2.0
       zod:
         specifier: 'catalog:'
         version: 4.6.7
     devDependencies:
       '@types/better-sqlite3':
-        specifier: ^9.6.0
+        specifier: 9.6.0
         version: 9.6.0
       '@types/node':
-        specifier: ^25.9.13
+        specifier: 25.9.13
         version: 25.9.13
       '@vitejs/plugin-vue':
-        specifier: ^6.1.1
+        specifier: 6.1.1
         version: 6.1.1(vite@8.4.4(@types/node@25.9.13))(vue@3.5.47(typescript@6.0.3))
       typescript:
-        specifier: ^6.0.3
+        specifier: 6.0.3
         version: 6.0.3
       vite:
-        specifier: ^8.4.4
+        specifier: 8.4.4
         version: 8.4.4(@types/node@25.9.13)
       vitest:
         specifier: 'catalog:'
@@ -63,6 +63,12 @@ importers:
 
   apps/cli:
     dependencies:
+      '@langchain/core':
+        specifier: 'catalog:'
+        version: 1.5.7(openai@7.82.1(zod@4.6.7))
+      '@langchain/openai':
+        specifier: 1.9.1
+        version: 1.9.1(@langchain/core@1.5.7(openai@7.82.1(zod@4.6.7)))
       browser:
         specifier: workspace:*
         version: link:../../packages/browser
@@ -78,9 +84,12 @@ importers:
       vue:
         specifier: 'catalog:'
         version: 3.5.13(typescript@6.0.3)
+      zod:
+        specifier: 'catalog:'
+        version: 4.6.7
     devDependencies:
       '@types/node':
-        specifier: ^25.9.13
+        specifier: 'catalog:'
         version: 25.9.13
       typescript:
         specifier: 'catalog:'
@@ -96,24 +105,36 @@ importers:
         version: 3.5.13(typescript@6.0.3)
     devDependencies:
       '@vitejs/plugin-vue':
-        specifier: ^6.1.1
+        specifier: 6.1.1
         version: 6.1.1(vite@8.4.4(@types/node@25.9.13))(vue@3.5.13(typescript@6.0.3))
       vite:
-        specifier: ^8.4.4
+        specifier: 8.4.4
         version: 8.4.4(@types/node@25.9.13)
 
   packages/browser:
     dependencies:
-      playwright:
+      better-sqlite3:
         specifier: 'catalog:'
+        version: 13.2.0
+      playwright:
+        specifier: 1.66.0
         version: 1.66.0
+      pngjs:
+        specifier: 'catalog:'
+        version: 7.0.0
       zod:
         specifier: 'catalog:'
         version: 4.6.7
     devDependencies:
+      '@types/better-sqlite3':
+        specifier: 9.6.0
+        version: 9.6.0
       '@types/node':
-        specifier: ^25.9.13
+        specifier: 'catalog:'
         version: 25.9.13
+      '@types/pngjs':
+        specifier: 6.0.5
+        version: 6.0.5
       typescript:
         specifier: 'catalog:'
         version: 6.0.3
@@ -125,16 +146,16 @@ importers:
     dependencies:
       '@langchain/core':
         specifier: 'catalog:'
-        version: 1.5.6
+        version: 1.5.7(openai@7.82.1(zod@4.6.7))
       '@langchain/langgraph':
-        specifier: 'catalog:'
-        version: 1.8.1(@langchain/core@1.5.6)(zod@4.6.7)
+        specifier: 1.8.1
+        version: 1.8.1(@langchain/core@1.5.7(openai@7.82.1(zod@4.6.7)))(zod@4.6.7)
       zod:
         specifier: 'catalog:'
         version: 4.6.7
     devDependencies:
       '@types/node':
-        specifier: ^25.9.13
+        specifier: 'catalog:'
         version: 25.9.13
       typescript:
         specifier: 'catalog:'
@@ -146,7 +167,7 @@ importers:
   packages/document:
     devDependencies:
       '@types/node':
-        specifier: ^25.9.13
+        specifier: 'catalog:'
         version: 25.9.13
       typescript:
         specifier: 'catalog:'
@@ -165,7 +186,7 @@ importers:
         version: 4.6.7
     devDependencies:
       '@types/node':
-        specifier: ^25.9.13
+        specifier: 'catalog:'
         version: 25.9.13
       typescript:
         specifier: 'catalog:'
@@ -177,14 +198,14 @@ importers:
   packages/store:
     dependencies:
       better-sqlite3:
-        specifier: 'catalog:'
+        specifier: 13.2.0
         version: 13.2.0
     devDependencies:
       '@types/better-sqlite3':
-        specifier: ^9.6.0
+        specifier: 9.6.0
         version: 9.6.0
       '@types/node':
-        specifier: ^25.9.13
+        specifier: 'catalog:'
         version: 25.9.13
       typescript:
         specifier: 'catalog:'
@@ -225,8 +246,8 @@ packages:
   '@jridgewell/trace-mapping@0.3.31':
     resolution: {integrity: sha512-zzNR+SdQSDJzc8joaeP8QQoCQr8NuYx2dIIytl1QeBEZHJ9uW6hebsrYgbz8hJwUQao3TWCMtmfV8Nu1twOLAw==}
 
-  '@langchain/core@1.5.6':
-    resolution: {integrity: sha512-A2EIz2ac+0uyZAqyuYw2eDA5U7y4qUTD7KkC59M5jEzESIL2ChzXc57ooPEfu1vlBcSfqi6yB7MHDHaEUJLDsw==}
+  '@langchain/core@1.5.7':
+    resolution: {integrity: sha512-xJRbQnoCqRsgZSL5DxKoyGVyA3KCIPEIiUJBzY69Wi9sJiMTQD1WJje8AflMsxRKq0NOv1RCwU+XzAj8GY3jUw==}
     engines: {node: '>=20'}
 
   '@langchain/langgraph-checkpoint@1.2.3':
@@ -253,6 +274,12 @@ packages:
     peerDependencies:
       '@langchain/core': ^1.3.4
       zod: ^3.25.32 || ^4.2.0
+
+  '@langchain/openai@1.9.1':
+    resolution: {integrity: sha512-t3qP2U6jXVhuIsGQ5CHjARcbLY0lIuUohfhNU6IuTzy7Eni8fysZQOxeBNDeWrRxvvfjj/yNQjseT45h4MBNCQ==}
+    engines: {node: '>=22'}
+    peerDependencies:
+      '@langchain/core': ^1.5.7
 
   '@langchain/protocol@0.0.21':
     resolution: {integrity: sha512-HJS8Cd5GJ437MIrCnbrPHx0FJcluyOk5HdZzD081ap4SBzfWpAj/6AtI7fqpNSMo6VZEoEdaN9fIts8R0XR1AQ==}
@@ -384,6 +411,9 @@ packages:
 
   '@types/node@25.9.13':
     resolution: {integrity: sha512-vzPPlEs2Veumo9M6+khDmALe3ToEonwvctSNFye/nwEFS3KhUzyxCKfZkbZLnDi03qF4PfUiB81X7thgjAbntg==}
+
+  '@types/pngjs@6.0.5':
+    resolution: {integrity: sha512-0k5eKfrA83JOZPppLtS2C7OUtyNAl2wKNxfyYl9Q5g9lPkgBl/9hNyAu6HuEH2J4XmIv2znEpkDd0SaZVxW6iQ==}
 
   '@vitejs/plugin-vue@6.1.1':
     resolution: {integrity: sha512-ESHe2nVa454xILK3YHLF0NCbtk6CMib3VdxAcGuyis1P6amD5WtTxkPXrQc6s6NtGzqz/Nf9aNA22wJJA8rK7g==}
@@ -658,6 +688,33 @@ packages:
     resolution: {integrity: sha512-5vvB5+W7ePv+p3uqxi+RcW1XAzLW0/hxt3/4X4Lc4qHudzOhmBiBwOY6DRob4WnanAEGvNcLjF+KNOufrUoEQw==}
     engines: {node: '>=12.20.0'}
 
+  openai@7.82.1:
+    resolution: {integrity: sha512-wp8iUrN4FgrT591fiB1LRBJ8DA30R3cO2CfCpBoARePYtbtVz4u3jTTqY7q5FRdC2w/ZK8fpRPDBn2ZhjfOEtA==}
+    engines: {node: '>=22.0.0'}
+    peerDependencies:
+      '@aws-sdk/credential-provider-node': '>=3.972.0 <4'
+      '@smithy/hash-node': '>=4.3.0 <5'
+      '@smithy/signature-v4': '>=5.4.0 <6'
+      google-auth-library: '>=9.15.1 <12'
+      undici: '>=5 <9'
+      ws: ^8.21.0
+      zod: ^3.25 || ^4.0
+    peerDependenciesMeta:
+      '@aws-sdk/credential-provider-node':
+        optional: true
+      '@smithy/hash-node':
+        optional: true
+      '@smithy/signature-v4':
+        optional: true
+      google-auth-library:
+        optional: true
+      undici:
+        optional: true
+      ws:
+        optional: true
+      zod:
+        optional: true
+
   p-finally@1.0.0:
     resolution: {integrity: sha512-LICb2p9CB7FS+0eR1oqWnHhp0FljGLZCWBE9aix0Uye9W8LTQPwMTYVGWQWIw9RdQiDg4+epXQODwIYJtSJaow==}
     engines: {node: '>=4'}
@@ -698,6 +755,10 @@ packages:
     resolution: {integrity: sha512-GG19jftmeefQi14e+ovv4xQP+ZSZubqV7ZMcszvP27vE9Ke2SX/RlwmToHvq+IWCTZnidHuEWgdG3j8tqgwTfg==}
     engines: {node: '>=20'}
     hasBin: true
+
+  pngjs@7.0.0:
+    resolution: {integrity: sha512-LKWqWJRhstyYo9pGvgor/ivk2w94eSjE3RGVuzLGlr3NmD8bf7RcYGze1mNdEHRP6TRP6rMuDHk5t44hnTRyow==}
+    engines: {node: '>=14.19.0'}
 
   postcss@8.5.35:
     resolution: {integrity: sha512-BcO2AITrmcLMT9E6ePMePF2b8zIO3bDQrwcojnCZFncJ0V5cdITS09TOST7mj1wm/lCCMPmwkYUX3kY5zdLifA==}
@@ -869,12 +930,12 @@ snapshots:
       '@jridgewell/resolve-uri': 3.1.3
       '@jridgewell/sourcemap-codec': 1.6.0
 
-  '@langchain/core@1.5.6':
+  '@langchain/core@1.5.7(openai@7.82.1(zod@4.6.7))':
     dependencies:
       '@cfworker/json-schema': 4.1.8
       '@standard-schema/spec': 1.1.0
       js-tiktoken: 1.0.21
-      langsmith: 0.15.0
+      langsmith: 0.15.0(openai@7.82.1(zod@4.6.7))
       mustache: 4.2.0
       p-queue: 6.6.2
       zod: 4.6.7
@@ -886,29 +947,43 @@ snapshots:
       - openai
       - ws
 
-  '@langchain/langgraph-checkpoint@1.2.3(@langchain/core@1.5.6)':
+  '@langchain/langgraph-checkpoint@1.2.3(@langchain/core@1.5.7(openai@7.82.1(zod@4.6.7)))':
     dependencies:
-      '@langchain/core': 1.5.6
+      '@langchain/core': 1.5.7(openai@7.82.1(zod@4.6.7))
 
-  '@langchain/langgraph-sdk@1.18.3(@langchain/core@1.5.6)':
+  '@langchain/langgraph-sdk@1.18.3(@langchain/core@1.5.7(openai@7.82.1(zod@4.6.7)))':
     dependencies:
-      '@langchain/core': 1.5.6
+      '@langchain/core': 1.5.7(openai@7.82.1(zod@4.6.7))
       '@langchain/protocol': 0.0.21
       '@types/json-schema': 7.0.15
       p-queue: 9.3.5
       p-retry: 7.1.1
 
-  '@langchain/langgraph@1.8.1(@langchain/core@1.5.6)(zod@4.6.7)':
+  '@langchain/langgraph@1.8.1(@langchain/core@1.5.7(openai@7.82.1(zod@4.6.7)))(zod@4.6.7)':
     dependencies:
-      '@langchain/core': 1.5.6
-      '@langchain/langgraph-checkpoint': 1.2.3(@langchain/core@1.5.6)
-      '@langchain/langgraph-sdk': 1.18.3(@langchain/core@1.5.6)
+      '@langchain/core': 1.5.7(openai@7.82.1(zod@4.6.7))
+      '@langchain/langgraph-checkpoint': 1.2.3(@langchain/core@1.5.7(openai@7.82.1(zod@4.6.7)))
+      '@langchain/langgraph-sdk': 1.18.3(@langchain/core@1.5.7(openai@7.82.1(zod@4.6.7)))
       '@langchain/protocol': 0.0.21
       '@standard-schema/spec': 1.1.0
       zod: 4.6.7
     transitivePeerDependencies:
       - react
       - react-dom
+
+  '@langchain/openai@1.9.1(@langchain/core@1.5.7(openai@7.82.1(zod@4.6.7)))':
+    dependencies:
+      '@langchain/core': 1.5.7(openai@7.82.1(zod@4.6.7))
+      js-tiktoken: 1.0.21
+      openai: 7.82.1(zod@4.6.7)
+      zod: 4.6.7
+    transitivePeerDependencies:
+      - '@aws-sdk/credential-provider-node'
+      - '@smithy/hash-node'
+      - '@smithy/signature-v4'
+      - google-auth-library
+      - undici
+      - ws
 
   '@langchain/protocol@0.0.21': {}
 
@@ -986,6 +1061,10 @@ snapshots:
   '@types/node@25.9.13':
     dependencies:
       undici-types: 7.24.6
+
+  '@types/pngjs@6.0.5':
+    dependencies:
+      '@types/node': 25.9.13
 
   '@vitejs/plugin-vue@6.1.1(vite@8.4.4(@types/node@25.9.13))(vue@3.5.13(typescript@6.0.3))':
     dependencies:
@@ -1163,9 +1242,11 @@ snapshots:
     dependencies:
       base64-js: 1.5.1
 
-  langsmith@0.15.0:
+  langsmith@0.15.0(openai@7.82.1(zod@4.6.7)):
     dependencies:
       p-queue: 6.6.2
+    optionalDependencies:
+      openai: 7.82.1(zod@4.6.7)
 
   lightningcss-android-arm64@1.33.0:
     optional: true
@@ -1235,6 +1316,10 @@ snapshots:
 
   obug@3.0.0: {}
 
+  openai@7.82.1(zod@4.6.7):
+    optionalDependencies:
+      zod: 4.6.7
+
   p-finally@1.0.0: {}
 
   p-queue@6.6.2:
@@ -1266,6 +1351,8 @@ snapshots:
   playwright@1.66.0:
     dependencies:
       playwright-core: 1.66.0
+
+  pngjs@7.0.0: {}
 
   postcss@8.5.35:
     dependencies:

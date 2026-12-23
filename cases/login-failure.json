@@ -1,0 +1,107 @@
+{
+  "id": "login-failure",
+  "projectId": "local",
+  "name": "密码错误登录",
+  "description": "密码错误时留在登录页并提示",
+  "status": "approved",
+  "version": 1,
+  "origin": "document",
+  "sourceDocumentIds": [
+    "manual"
+  ],
+  "sourceSlices": [
+    {
+      "documentId": "manual",
+      "heading": "登录",
+      "start": 61,
+      "end": 86
+    }
+  ],
+  "codeReferences": [],
+  "preconditions": [],
+  "testDataRequirements": [],
+  "steps": [
+    {
+      "id": "open-login-failure",
+      "description": "打开登录页",
+      "action": {
+        "type": "navigate",
+        "url": "/login.html"
+      },
+      "expectedResult": "看到登录表单",
+      "assertions": [
+        {
+          "type": "visible",
+          "target": {
+            "label": "账号"
+          }
+        }
+      ]
+    },
+    {
+      "id": "fill-account-failure",
+      "description": "填写账号",
+      "action": {
+        "type": "fill",
+        "target": {
+          "label": "账号"
+        },
+        "value": "tester"
+      },
+      "expectedResult": "账号已填入",
+      "assertions": [
+        {
+          "type": "value",
+          "expected": "tester",
+          "target": {
+            "label": "账号"
+          }
+        }
+      ]
+    },
+    {
+      "id": "fill-wrong-password",
+      "description": "填写错误密码",
+      "action": {
+        "type": "fill",
+        "target": {
+          "label": "密码"
+        },
+        "value": "$secret:E2E_WRONG_PASSWORD"
+      },
+      "expectedResult": "错误密码已填入",
+      "assertions": [
+        {
+          "type": "value",
+          "expected": "$secret:E2E_WRONG_PASSWORD",
+          "target": { "label": "密码" }
+        }
+      ]
+    },
+    {
+      "id": "submit-login-failure",
+      "description": "点击登录",
+      "action": {
+        "type": "click",
+        "target": {
+          "role": "button",
+          "name": "登录"
+        }
+      },
+      "expectedResult": "留在登录页并提示账号或密码不正确",
+      "assertions": [
+        {
+          "type": "url",
+          "expected": "/login.html"
+        },
+        {
+          "type": "text",
+          "expected": "账号或密码不正确"
+        }
+      ]
+    }
+  ],
+  "assertions": [],
+  "createdAt": "2026-12-23T07:05:48.384Z",
+  "updatedAt": "2026-12-23T07:11:00.000Z"
+}

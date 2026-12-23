@@ -1,7 +1,4 @@
-import { mkdirSync } from "node:fs";
-import { dirname } from "node:path";
-import Database from "better-sqlite3";
-import { schemaSql } from "./schema.ts";
+import { openSqlite } from "./sqlite.ts";
 
 export interface StoredStep {
   id: string;
@@ -60,15 +57,13 @@ export interface ExecutionWrite {
 export interface ExecutionStore {
   save(write: ExecutionWrite): void;
   get(executionId: string): StoredExecution | undefined;
+  list(): StoredExecution[];
   close(): void;
 }
 
 /** 打开项目数据目录里的库。文件不存在就建表。 */
 export function openStore(filePath: string): ExecutionStore {
-  mkdirSync(dirname(filePath), { recursive: true });
-  const db = new Database(filePath);
-  db.pragma("foreign_keys = ON");
-  db.exec(schemaSql);
+  const db = openSqlite(filePath);
 
   const insertCase = db.prepare(`
     INSERT OR IGNORE INTO test_cases (id, version, project_id, name, status)
@@ -101,6 +96,7 @@ export function openStore(filePath: string): ExecutionStore {
     VALUES (@id, @executionId, @stepId, @kind, @path)
   `);
   const selectExecution = db.prepare(`SELECT * FROM test_executions WHERE id = ?`);
+  const selectExecutions = db.prepare(`SELECT * FROM test_executions ORDER BY started_at DESC, rowid DESC`);
   const selectSteps = db.prepare(`SELECT * FROM step_executions WHERE execution_id = ? ORDER BY rowid`);
   const selectArtifacts = db.prepare(`SELECT * FROM artifacts WHERE execution_id = ? ORDER BY rowid`);
 
@@ -171,14 +167,21 @@ export function openStore(filePath: string): ExecutionStore {
     get(executionId) {
       const row = selectExecution.get(executionId) as ExecutionRow | undefined;
       if (!row) return undefined;
-      const steps = (selectSteps.all(executionId) as StepRow[]).map(readStep);
-      const artifacts = (selectArtifacts.all(executionId) as ArtifactRow[]).map(readArtifact);
-      return readExecution(row, steps, artifacts);
+      return loadExecution(row);
+    },
+    list() {
+      return (selectExecutions.all() as ExecutionRow[]).map(loadExecution);
     },
     close() {
       db.close();
     },
   };
+
+  function loadExecution(row: ExecutionRow): StoredExecution {
+    const steps = (selectSteps.all(row.id) as StepRow[]).map(readStep);
+    const artifacts = (selectArtifacts.all(row.id) as ArtifactRow[]).map(readArtifact);
+    return readExecution(row, steps, artifacts);
+  }
 }
 
 interface ExecutionRow {

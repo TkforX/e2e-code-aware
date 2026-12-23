@@ -6,6 +6,11 @@ export interface RefRecord {
 }
 
 const SKIPPED_ROLES = new Set(["generic", "none", "presentation", "text"]);
+/** 节点上的 Playwright ref。iframe 里是 f1e3 这种。 */
+const SNAPSHOT_REF = /\[ref=((?:f\d+)?e\d+)\]/;
+/** 行尾冒号后的节点文本。单独一个冒号表示还有子节点。 */
+const INLINE_TEXT = /:\s+(\S.*)$/;
+const ROLE_NAME = /^[A-Za-z0-9_-]+/;
 
 /**
  * 从同一次 ai 快照文本里抽出 ref。
@@ -23,19 +28,46 @@ export function indexSnapshotRefs(aria: string): Map<string, RefRecord> {
 }
 
 function parseLine(line: string): { role: string; name?: string; ref: string } | undefined {
-  const match = line.match(/^(\s*)- ([A-Za-z0-9_-]+)(?: "((?:\\"|[^"])*)")?(.*)$/);
-  if (!match) return undefined;
-  const role = match[2] ?? "";
-  const quotedName = match[3]?.replace(/\\"/g, '"');
-  const rest = match[4] ?? "";
-  const ref = /\[ref=((?:f\d+)?e\d+)\]/.exec(rest)?.[1];
+  const body = line.trimStart();
+  if (!body.startsWith("- ")) return undefined;
+
+  let rest = body.slice(2);
+  const role = ROLE_NAME.exec(rest)?.[0];
+  if (!role) return undefined;
+  rest = rest.slice(role.length);
+
+  let quotedName: string | undefined;
+  if (rest.startsWith(' "')) {
+    const quoted = readQuotedName(rest.slice(1));
+    // 引号没闭合时，这一行不当成快照节点。
+    if (!quoted) return undefined;
+    quotedName = quoted.value;
+    rest = quoted.rest;
+  }
+
+  const ref = SNAPSHOT_REF.exec(rest)?.[1];
   if (!ref) return undefined;
   return { role, ref, name: quotedName || inlineText(rest) };
 }
 
+function readQuotedName(text: string): { value: string; rest: string } | undefined {
+  if (!text.startsWith('"')) return undefined;
+  let value = "";
+  for (let index = 1; index < text.length; index += 1) {
+    const char = text[index];
+    if (char === "\\" && text[index + 1] === '"') {
+      value += '"';
+      index += 1;
+      continue;
+    }
+    if (char === '"') return { value, rest: text.slice(index + 1) };
+    value += char;
+  }
+  return undefined;
+}
+
 function inlineText(rest: string): string | undefined {
-  // 行尾冒号后面还有内容，才是这个节点自己的文本。单独一个冒号表示下面还有子节点。
-  const match = /:\s+(\S.*)$/.exec(rest);
+  const match = INLINE_TEXT.exec(rest);
   const text = match?.[1]?.trim();
   return text ? text : undefined;
 }

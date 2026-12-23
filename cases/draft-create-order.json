@@ -1,0 +1,182 @@
+{
+  "id": "draft-create-order",
+  "projectId": "local",
+  "name": "创建订单",
+  "description": "",
+  "status": "approved",
+  "version": 1,
+  "origin": "document",
+  "sourceDocumentIds": [
+    "manual"
+  ],
+  "sourceSlices": [
+    {
+      "documentId": "manual",
+      "heading": "登录",
+      "start": 6,
+      "end": 59
+    },
+    {
+      "documentId": "manual",
+      "heading": "登录",
+      "start": 61,
+      "end": 86
+    },
+    {
+      "documentId": "manual",
+      "heading": "创建订单",
+      "start": 96,
+      "end": 169
+    }
+  ],
+  "codeReferences": [],
+  "preconditions": [],
+  "testDataRequirements": [],
+  "steps": [
+    {
+      "id": "open",
+      "description": "打开登录页",
+      "action": {
+        "type": "navigate",
+        "url": "/login.html"
+      },
+      "expectedResult": "看到登录表单",
+      "assertions": [
+        {
+          "type": "visible",
+          "target": {
+            "label": "账号"
+          }
+        }
+      ]
+    },
+    {
+      "id": "account",
+      "description": "填写账号",
+      "action": {
+        "type": "fill",
+        "target": {
+          "label": "账号"
+        },
+        "value": "tester"
+      },
+      "expectedResult": "账号已填",
+      "assertions": []
+    },
+    {
+      "id": "password",
+      "description": "填写密码",
+      "action": {
+        "type": "fill",
+        "target": {
+          "label": "密码"
+        },
+        "value": "$secret:E2E_PASSWORD"
+      },
+      "expectedResult": "密码已填入",
+      "assertions": []
+    },
+    {
+      "id": "login",
+      "description": "点击登录",
+      "action": {
+        "type": "click",
+        "target": {
+          "role": "button",
+          "name": "登录"
+        }
+      },
+      "expectedResult": "进入首页",
+      "assertions": [
+        {
+          "type": "text",
+          "expected": "欢迎，tester"
+        }
+      ]
+    },
+    {
+      "id": "open-order",
+      "description": "进入创建订单",
+      "action": {
+        "type": "click",
+        "target": {
+          "role": "link",
+          "name": "创建订单"
+        }
+      },
+      "expectedResult": "看到订单表单",
+      "assertions": [
+        {
+          "type": "visible",
+          "target": {
+            "label": "客户名称"
+          }
+        }
+      ]
+    },
+    {
+      "id": "customer",
+      "description": "填写客户名称",
+      "action": {
+        "type": "fill",
+        "target": {
+          "label": "客户名称"
+        },
+        "value": "杭州示例商贸"
+      },
+      "expectedResult": "客户已填",
+      "assertions": []
+    },
+    {
+      "id": "amount",
+      "description": "填写金额",
+      "action": {
+        "type": "fill",
+        "target": {
+          "label": "金额"
+        },
+        "value": "1280"
+      },
+      "expectedResult": "金额已填",
+      "assertions": []
+    },
+    {
+      "id": "settlement",
+      "description": "选择结算方式",
+      "action": {
+        "type": "select",
+        "target": {
+          "label": "结算方式"
+        },
+        "value": "月结"
+      },
+      "expectedResult": "结算方式是月结",
+      "assertions": []
+    },
+    {
+      "id": "submit",
+      "description": "提交订单",
+      "action": {
+        "type": "click",
+        "target": {
+          "role": "button",
+          "name": "提交订单"
+        }
+      },
+      "expectedResult": "看到单号",
+      "assertions": [
+        {
+          "type": "text",
+          "expected": "订单已创建"
+        },
+        {
+          "type": "text",
+          "expected": "单号 SO-1001"
+        }
+      ]
+    }
+  ],
+  "assertions": [],
+  "createdAt": "2026-12-23T06:02:54.530Z",
+  "updatedAt": "2026-12-23T06:02:54.861Z"
+}

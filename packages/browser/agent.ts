@@ -152,7 +152,7 @@ const browserToolSpecs: readonly BrowserToolSpec[] = [
   ),
   spec(
     "assert",
-    "检查页面是否满足预期。ok 为 true 只表示检查做完了，passed 才表示条件成立。条件不成立不会变成工具失败。type 可以是 url、title、visible、hidden、text、value、checked。url 缺省按包含匹配。",
+    "检查页面是否满足预期。ok 为 true 只表示检查做完了，passed 才表示条件成立。条件不成立不会变成工具失败。type 可以是 url、title、visible、hidden、text、value、checked、api、database、dom、visual、model。url 缺省按包含匹配。model 只在前面几类写不成规则时使用。",
     assertionSchema,
     (session, input) => session.tools.assert(input),
   ),

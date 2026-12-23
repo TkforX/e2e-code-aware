@@ -23,6 +23,7 @@ test("手册切片能生成带段落位置的草稿", async () => {
           id: "login",
           name: "登录",
           documentId: input.sources[0]?.documentId ?? "manual",
+          sourceSlices: [{ start: input.sources[0]?.start ?? 0, end: input.sources[0]?.end ?? 1 }],
           steps: [
             {
               id: "open",
@@ -51,5 +52,12 @@ test("手册切片能生成带段落位置的草稿", async () => {
   dirs.push(dir);
   await writeCaseFile(dir, approved);
   expect(approved.version).toBe(1);
-  expect(approved.sourceSlices.length).toBe(slices.length);
+  expect(approved.sourceSlices).toEqual([
+    {
+      documentId: "manual",
+      heading: slices[0]?.heading ?? "",
+      start: slices[0]?.start ?? 0,
+      end: slices[0]?.end ?? 0,
+    },
+  ]);
 });

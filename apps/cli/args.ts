@@ -16,7 +16,14 @@ export type CliCommand =
   | { type: "help"; topic: HelpTopic }
   | { type: "run"; options: RunOptions }
   | { type: "ui"; dataDir: string; port: number }
-  | { type: "init"; dataDir: string; name: string; baseUrl: string; loginMethod: "password" | "storageState" }
+  | {
+      type: "init";
+      dataDir: string;
+      name: string;
+      baseUrl: string;
+      loginMethod: "password" | "storageState";
+      storageStatePath?: string;
+    }
   | { type: "import"; dataDir: string; docPath: string }
   | { type: "generate"; dataDir: string }
   | { type: "error"; message: string };
@@ -32,15 +39,45 @@ const COMMANDS = [
   ["run", "执行审核通过的用例，用退出码表示成败"],
 ] as const;
 
+const HELP_TOPICS = new Set<HelpTopic>(["help", "run", "ui", "init", "import", "generate"]);
+
 export function helpText(topic: HelpTopic = "all"): string {
   if (topic === "help") {
     return ["e2e-aware help [命令]", "", "说明命令和参数。不写命令时列出全部。", "", "参数", "  命令    只看这一条"].join("\n");
   }
   if (topic === "run") return runHelp();
-  if (topic === "ui") return ["e2e-aware ui", "", "打开本机审核页。页面只调本机接口，不直接开浏览器。", "", "参数", "  --port <端口>    默认 4177", "  --data-dir <dir>  默认 .e2e-aware"].join("\n");
-  if (topic === "init") return ["e2e-aware init --name <名称> --base-url <地址> --login-method password|storageState"].join("\n");
+  if (topic === "ui") {
+    return [
+      "e2e-aware ui",
+      "",
+      "打开本机审核页。页面只调本机接口，不直接开浏览器。",
+      "启动前要有 E2E_MODEL_URL 和 E2E_MODEL_KEY。没有这两项时不会启动。",
+      "",
+      "参数",
+      "  --port <端口>    默认 4177",
+      "  --data-dir <dir>  默认 .e2e-aware",
+    ].join("\n");
+  }
+  if (topic === "init") {
+    return [
+      "e2e-aware init --name <名称> --base-url <地址> --login-method password|storageState",
+      "",
+      "参数",
+      "  --name <名称>              项目名称",
+      "  --base-url <地址>          被测地址",
+      "  --login-method <方式>      password 或 storageState",
+      "  --storage-state <file>     login-method 为 storageState 时必填",
+    ].join("\n");
+  }
   if (topic === "import") return ["e2e-aware import --doc <手册.md>"].join("\n");
-  if (topic === "generate") return ["e2e-aware generate", "", "从已导入的手册生成草稿。需要 E2E_MODEL_URL。"].join("\n");
+  if (topic === "generate") {
+    return [
+      "e2e-aware generate",
+      "",
+      "从已导入的手册生成草稿。",
+      "需要 E2E_MODEL_URL 和 E2E_MODEL_KEY。没有这两项时不会启动。",
+    ].join("\n");
+  }
   return [overview(), "", runHelp()].join("\n");
 }
 
@@ -146,9 +183,7 @@ function parseHelp(rest: readonly string[]): CliCommand {
   const [topic, extra] = rest;
   if (extra !== undefined) return { type: "error", message: `多余的参数：${extra}\n\n${helpText("help")}` };
   if (topic === undefined) return { type: "help", topic: "all" };
-  if (topic === "run" || topic === "help" || topic === "ui" || topic === "init" || topic === "import" || topic === "generate") {
-    return { type: "help", topic };
-  }
+  if (isHelpTopic(topic)) return { type: "help", topic };
   return { type: "error", message: `没有这个命令：${topic}\n\n${helpText()}` };
 }
 
@@ -166,10 +201,21 @@ function parseInit(rest: readonly string[]): CliCommand {
   const name = flags.get("--name");
   const baseUrl = flags.get("--base-url");
   const loginMethod = flags.get("--login-method");
+  const storageStatePath = flags.get("--storage-state");
   if (!name || !baseUrl || (loginMethod !== "password" && loginMethod !== "storageState")) {
     return { type: "error", message: helpText("init") };
   }
-  return { type: "init", dataDir: flags.get("--data-dir") ?? ".e2e-aware", name, baseUrl, loginMethod };
+  if (loginMethod === "storageState" && !storageStatePath) {
+    return { type: "error", message: "storageState 登录要提供 --storage-state" };
+  }
+  return {
+    type: "init",
+    dataDir: flags.get("--data-dir") ?? ".e2e-aware",
+    name,
+    baseUrl,
+    loginMethod,
+    ...(storageStatePath ? { storageStatePath } : {}),
+  };
 }
 
 function parseImport(rest: readonly string[]): CliCommand {
@@ -200,6 +246,10 @@ function readFlags(rest: readonly string[]): Map<string, string> | string {
     flags.set(flag, value);
   }
   return flags;
+}
+
+function isHelpTopic(topic: string): topic is HelpTopic {
+  return HELP_TOPICS.has(topic as HelpTopic);
 }
 
 function isValueFlag(flag: string): flag is (typeof SINGLE_FLAGS)[number] {

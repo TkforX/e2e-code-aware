@@ -1,0 +1,101 @@
+{
+  "id": "draft-login-failed",
+  "projectId": "local",
+  "name": "错误密码",
+  "description": "",
+  "status": "approved",
+  "version": 1,
+  "origin": "document",
+  "sourceDocumentIds": [
+    "manual"
+  ],
+  "sourceSlices": [
+    {
+      "documentId": "manual",
+      "heading": "登录",
+      "start": 6,
+      "end": 59
+    },
+    {
+      "documentId": "manual",
+      "heading": "登录",
+      "start": 61,
+      "end": 86
+    },
+    {
+      "documentId": "manual",
+      "heading": "创建订单",
+      "start": 96,
+      "end": 169
+    }
+  ],
+  "codeReferences": [],
+  "preconditions": [],
+  "testDataRequirements": [],
+  "steps": [
+    {
+      "id": "open",
+      "description": "打开登录页",
+      "action": {
+        "type": "navigate",
+        "url": "/login.html"
+      },
+      "expectedResult": "看到登录表单",
+      "assertions": [
+        {
+          "type": "visible",
+          "target": {
+            "label": "账号"
+          }
+        }
+      ]
+    },
+    {
+      "id": "account",
+      "description": "填写账号",
+      "action": {
+        "type": "fill",
+        "target": {
+          "label": "账号"
+        },
+        "value": "tester"
+      },
+      "expectedResult": "账号已填",
+      "assertions": []
+    },
+    {
+      "id": "password",
+      "description": "填写错误密码",
+      "action": {
+        "type": "fill",
+        "target": {
+          "label": "密码"
+        },
+        "value": "wrong-password"
+      },
+      "expectedResult": "密码已填入",
+      "assertions": []
+    },
+    {
+      "id": "submit",
+      "description": "点击登录",
+      "action": {
+        "type": "click",
+        "target": {
+          "role": "button",
+          "name": "登录"
+        }
+      },
+      "expectedResult": "看到错误提示",
+      "assertions": [
+        {
+          "type": "text",
+          "expected": "账号或密码不正确"
+        }
+      ]
+    }
+  ],
+  "assertions": [],
+  "createdAt": "2026-12-23T06:02:54.530Z",
+  "updatedAt": "2026-12-23T06:02:54.861Z"
+}

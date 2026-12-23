@@ -20,12 +20,12 @@
 - **结果分析。** 说明失败更像产品缺陷、用例写错、环境、数据、权限还是超时，并附上证据。结论是建议，不自动改用例。
 - **代码感知。** 把用例挂到具体文件和符号。一次代码变更列出受影响的用例，人决定是否重跑。
 
-这五件事分四个阶段做。上一阶段的验收没过，不开始依赖它的下一阶段。阶段 1 的验收已经对着演示页做过。后面三个阶段还没开始，用例仍然要手写。
+这五件事分四个阶段做。上一阶段的验收没过，不开始依赖它的下一阶段。阶段 1 和阶段 2 的验收已经对着演示页做过。阶段 3 和阶段 4 还没开始。
 
 | 阶段 | 对应能力 | 状态 |
 |---|---|---|
 | 1. 执行器 | 自动执行，并留下证据 | 已完成 |
-| 2. 文档到可重复执行 | 从文档生成用例，人工审核 | 未开始 |
+| 2. 文档到可重复执行 | 从文档生成用例，人工审核 | 已完成 |
 | 3. 源码感知 | 代码感知，并从源码补充用例 | 未开始 |
 | 4. 失败与变更 | 结果分析，以及变更后该重跑哪些用例 | 未开始 |
 
@@ -34,29 +34,31 @@
 这一阶段不调用模型。目标是手写一条用例能在本机跑完，每步留下截图，并且分得清工具失败和断言失败。
 
 - 用例是 JSON。步骤动作只有打开页面、点击、填写、选择、上传、等待、快照。
-- 浏览器工具已经接上 Playwright。定位按 ref、role、label、文本、testId、CSS 取第一个有值的字段。
+- 浏览器工具已经接上 Playwright。定位按 ref、role、label、文本、testId、CSS、视觉模板取第一个有值的字段。
 - 结果分成三层：这一步动作有没有做完，断言成不成立，整条用例的目标达没达成。
 - 每个用例单独开一个浏览器上下文。超时、取消和进程退出都会停掉浏览器。
 - `e2e-aware run` 只执行审核通过的用例。报告写到 `.e2e-aware/reports/`，截图和 DOM 快照写到 `.e2e-aware/artifacts/`，执行记录写到 `.e2e-aware/e2e.sqlite`。全部通过时退出码为 0，否则为 1。
 - 库里只记用例身份、步骤说明、执行结果和产物路径。填写值和密码留在用例文件里，不进 SQLite。
 - 失败时命令行会写出是哪一步，以及是动作没做完还是断言不成立。
 - `mock/` 是本地演示页：登录、首页、创建订单。演示账号是 `tester`，密码是 `mock-password`，只存在这些页面里。
-- `cases/` 里有三条手写用例：`login.json` 登录成功，`login-failed.json` 错误密码不能登录，`create-order.json` 登录后创建订单。
+- `cases/` 里仍留着手写用例 `login.json` 和 `login-failed.json`。`create-order.json` 后来被阶段 2 生成的用例覆盖。
 - `cases/acceptance/` 里有两条故意失败的用例：`broken-selector.json` 点击不存在的按钮，`broken-assertion.json` 断言一段不会出现的文本。
 
 演示页上的三条通过用例已经能跑完。两条失败用例也跑过：选择器写错停在 `click`，命令行写「动作没做完」；断言写错停在 `submit`，命令行写「断言不成立」。报告里前者 `actionOk` 为 false，后者 `actionOk` 为 true 且 `assertionPassed` 为 false。
 
-## 阶段 2 要做
+## 阶段 2 已完成
 
-把一份 Markdown 操作手册变成可审核、可重复执行的用例。
+这一阶段把 Markdown 操作手册变成可审核、可重复执行的用例。
 
-- 记下项目名称、被测地址和登录方式。
-- 解析 Markdown，按段落生成草稿用例。每条记下文档 id 和对应段落，审核时能点回原文。
+- `e2e-aware init` 记下项目名称、被测地址和登录方式。
+- `e2e-aware import` 导入 Markdown，并按段落切开。
+- `e2e-aware generate` 从已导入的手册生成草稿。需要 `E2E_MODEL_URL` 和 `E2E_MODEL_KEY`。生成失败时不写出半成品。
 - `e2e-aware ui` 打开本机审核页，包含文档、用例审核、执行过程和报告。
-- 审核动作是通过、修改、删除、手写新增。
-- 测试账号和数据从环境变量或本地 secret 注入。
-- 某步第一次走通后，把成功的定位写回该步骤，下次优先复用。
-- 验收用一份真实操作手册。人改完并补上账号后，同一版本连续跑两次。报告里每步有截图和断言。CI 里失败时退出码非 0。
+- 审核动作是通过、修改、删除、手写新增。已通过的用例要改时，会开出下一版草稿。
+- 密码写成 `$secret:E2E_PASSWORD` 或 `$secret:E2E_WRONG_PASSWORD`，执行前从环境变量或 `.e2e-aware/secrets.json` 读取。
+- 某步跑通后，把成功的定位写回该步骤。版本和审核状态不变。
+
+验收用 `mock/manual.md` 生成了 `login-success`、`login-failure`、`create-order`。审核时把「创建订单」改成链接，把提交按钮改成「提交订单」。通过后三条都是版本 1，各连续跑了两次。每步有截图和断言。CI 会再跑这三条，并确认故意写错的断言退出码非 0。断言按 Playwright、接口状态、数据库、DOM、视觉对比、模型判断的顺序使用。模型判断只处理前面几类写不成规则的结果。
 
 ## 阶段 3 要做
 
@@ -81,9 +83,27 @@
 
 ## 现在怎么跑
 
-`e2e-aware run` 执行手写的 JSON 用例。`e2e-aware ui` 还没接上。
+先写下项目并导入手册：
 
-先把演示页开起来，再跑 `cases` 目录里的全部用例：
+```bash
+pnpm e2e-aware init --name 北辰订单台 --base-url http://127.0.0.1:4173 --login-method password
+pnpm e2e-aware import --doc mock/manual.md
+```
+
+生成草稿和打开审核页之前，先在项目根目录写下 `.env`。缺地址或密钥时，`generate` 和 `ui` 都不会启动。
+
+```bash
+cp .env.example .env
+# 填上 E2E_MODEL_URL 和 E2E_MODEL_KEY
+pnpm e2e-aware generate
+pnpm e2e-aware ui
+```
+
+`E2E_MODEL_URL` 是 OpenAI 兼容接口的基础地址，例如 `https://api.openai.com/v1`。`E2E_MODEL_NAME` 不写时用 `gpt-4o-mini`。
+
+审核页在 `http://127.0.0.1:4177`。通过后的用例可以执行。演示页的正确密码放在 `E2E_PASSWORD`，错误密码用例用 `E2E_WRONG_PASSWORD`。这两个值不要写进用例文件。
+
+也可以直接跑已经通过的 JSON 用例。先把演示页开起来：
 
 ```bash
 pnpm install
@@ -93,13 +113,13 @@ python3 -m http.server 4173 --directory mock
 另开一个终端：
 
 ```bash
-pnpm e2e-aware run --case cases --base-url http://127.0.0.1:4173
+E2E_PASSWORD=mock-password E2E_WRONG_PASSWORD=wrong-password pnpm e2e-aware run --case cases --base-url http://127.0.0.1:4173
 ```
 
 `--case` 也可以指向单个 JSON。`--case cases` 只读这一层目录里的 json，不会跑进 `cases/acceptance/`。验收那两条单独跑：
 
 ```bash
-pnpm e2e-aware run --case cases/acceptance --base-url http://127.0.0.1:4173
+E2E_PASSWORD=mock-password pnpm e2e-aware run --case cases/acceptance --base-url http://127.0.0.1:4173
 ```
 
 这两条预期失败，退出码为 1。

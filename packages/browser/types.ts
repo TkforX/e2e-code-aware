@@ -1,8 +1,9 @@
 import { z } from "zod";
 
 /**
- * 定位按这个顺序取第一个有值的字段：ref、role、label、text、testId、css。
+ * 定位按这个顺序取第一个有值的字段：ref、role、label、text、testId、css、visual。
  * ref 只对最近一次 ai 快照有效。要写回用例时用工具结果里的 resolved，那里没有 ref。
+ * visual 是模板图片路径，只在前面几项都没有时使用。
  */
 export const locatorTargetSchema = z
   .object({
@@ -17,13 +18,14 @@ export const locatorTargetSchema = z
     text: z.string().min(1).optional().describe("元素上的文本"),
     testId: z.string().min(1).optional().describe("data-testid"),
     css: z.string().min(1).optional().describe("CSS 选择器。前面几项都能用时不要用它"),
+    visual: z.string().min(1).optional().describe("模板图片路径。前面几项都没有时，按截图匹配这块区域"),
   })
   .superRefine((value, context) => {
     if (!value.ref && value.name && !value.role) {
       context.addIssue("name 需要和 role 一起使用");
     }
-    if (!value.ref && !value.role && !value.label && !value.text && !value.testId && !value.css) {
-      context.addIssue("定位至少要提供 ref、role、label、text、testId、css 中的一项");
+    if (!value.ref && !value.role && !value.label && !value.text && !value.testId && !value.css && !value.visual) {
+      context.addIssue("定位至少要提供 ref、role、label、text、testId、css、visual 中的一项");
     }
   });
 
@@ -86,6 +88,32 @@ export const assertionSchema = z.discriminatedUnion("type", [
     type: z.literal("checked"),
     expected: z.boolean(),
     target: locatorTargetSchema,
+  }),
+  z.object({
+    type: z.literal("api"),
+    url: z.string().min(1),
+    status: z.number().int().positive(),
+    method: z.string().min(1).optional(),
+  }),
+  z.object({
+    type: z.literal("database"),
+    sql: z.string().min(1),
+    expected: z.string(),
+    file: z.string().min(1).optional(),
+  }),
+  z.object({
+    type: z.literal("dom"),
+    expected: z.string().min(1),
+    target: locatorTargetSchema.optional(),
+  }),
+  z.object({
+    type: z.literal("visual"),
+    expected: z.string().min(1),
+    target: locatorTargetSchema.optional(),
+  }),
+  z.object({
+    type: z.literal("model"),
+    expected: z.string().min(1),
   }),
 ]);
 

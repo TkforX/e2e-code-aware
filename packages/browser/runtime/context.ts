@@ -2,6 +2,9 @@ import type { Page } from "playwright";
 import type { RefRecord } from "../locator/refs.ts";
 import type { ConsoleEntry, DialogAction, NetworkEntry, PageInfo } from "../types.ts";
 
+/** 模型判断页面是否满足一句预期。没有配置时，model 断言算工具失败。 */
+export type PageJudge = (input: { expected: string; screenshotPath: string; url: string }) => Promise<boolean>;
+
 /**
  * 工具层看到的会话能力。页面可能切换，所以这里给的是 getPage，不是创建会话时的那一个 Page。
  */
@@ -27,4 +30,7 @@ export interface ToolContext {
   takeArmedFile(): string | undefined;
   consoleLog(): ConsoleEntry[];
   networkLog(): NetworkEntry[];
+  visualRoot?: string;
+  databasePath?: string;
+  judge?: PageJudge;
 }

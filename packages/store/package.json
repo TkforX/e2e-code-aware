@@ -12,11 +12,11 @@
   },
   "license": "ISC",
   "dependencies": {
-    "better-sqlite3": "catalog:"
+    "better-sqlite3": "13.2.0"
   },
   "devDependencies": {
-    "@types/better-sqlite3": "^9.6.0",
-    "@types/node": "^25.9.13",
+    "@types/better-sqlite3": "9.6.0",
+    "@types/node": "catalog:",
     "typescript": "catalog:",
     "vitest": "catalog:"
   }

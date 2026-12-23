@@ -2,7 +2,7 @@ import { expect, test } from "vitest";
 import type { Page } from "playwright";
 import { describeTarget, resolveLocator, reusableTarget } from "./target.ts";
 
-test("文案按 ref、role、label、text、testId、css 的顺序取第一项", () => {
+test("文案按 ref、role、label、text、testId、css、visual 的顺序取第一项", () => {
   expect(describeTarget({ ref: "e3", role: "button", name: "提交", css: "#x" })).toBe("引用 e3");
   expect(describeTarget({ role: "button", name: "提交" })).toBe("角色 button「提交」");
   expect(describeTarget({ role: "button" })).toBe("角色 button");
@@ -10,6 +10,7 @@ test("文案按 ref、role、label、text、testId、css 的顺序取第一项",
   expect(describeTarget({ text: "已提交" })).toBe("文本「已提交」");
   expect(describeTarget({ testId: "result" })).toBe("testId「result」");
   expect(describeTarget({ css: "#submit" })).toBe("选择器「#submit」");
+  expect(describeTarget({ visual: "button.png" })).toBe("视觉「button.png」");
   expect(describeTarget({})).toBe("未提供定位");
 });
 
@@ -21,6 +22,8 @@ test("写回用例时丢掉 ref，并只保留实际会用到的字段", () => {
   expect(reusableTarget({ ref: "e1" })).toBeUndefined();
   expect(reusableTarget({ testId: "result", css: "#result" })).toEqual({ testId: "result" });
   expect(reusableTarget({ css: "#submit" })).toEqual({ css: "#submit" });
+  expect(reusableTarget({ visual: "button.png", css: "#submit" })).toEqual({ css: "#submit" });
+  expect(reusableTarget({ visual: "button.png" })).toEqual({ visual: "button.png" });
 });
 
 test("定位时 ref 优先于同时传来的 role", () => {

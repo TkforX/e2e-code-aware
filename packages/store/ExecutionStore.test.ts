@@ -77,6 +77,7 @@ test("同一用例版本只存一份", async () => {
   const again = openStore(file);
   expect(again.get("run-1")?.testCaseId).toBe("login");
   expect(again.get("run-2")?.testCaseId).toBe("login");
+  expect(again.list().map((item) => item.id)).toEqual(["run-2", "run-1"]);
   again.close();
 });
 

@@ -28,7 +28,7 @@
     {
       "id": "password",
       "description": "填写密码",
-      "action": { "type": "fill", "target": { "label": "密码" }, "value": "mock-password" },
+      "action": { "type": "fill", "target": { "label": "密码" }, "value": "$secret:E2E_PASSWORD" },
       "expectedResult": "密码已填入",
       "assertions": []
     },

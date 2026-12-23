@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { copyFile, mkdir, readFile } from "node:fs/promises";
+import { copyFile, mkdir, readFile, unlink } from "node:fs/promises";
 import { basename, join, resolve } from "node:path";
 import { sliceMarkdown } from "document";
 import { createCaseGenerator } from "e2e";
@@ -10,9 +10,15 @@ import { readProject, writeProject, type ProjectConfig } from "./project.ts";
 
 export async function initProject(
   dataDir: string,
-  input: { name: string; baseUrl: string; loginMethod: ProjectConfig["loginMethod"] },
+  input: { name: string; baseUrl: string; loginMethod: ProjectConfig["loginMethod"]; storageStatePath?: string },
 ): Promise<ProjectConfig> {
-  const project: ProjectConfig = { id: "local", ...input };
+  const project: ProjectConfig = {
+    id: "local",
+    name: input.name,
+    baseUrl: input.baseUrl,
+    loginMethod: input.loginMethod,
+    ...(input.storageStatePath ? { storageStatePath: input.storageStatePath } : {}),
+  };
   await writeProject(dataDir, project);
   const library = openLibrary(join(dataDir, "e2e.sqlite"));
   try {
@@ -64,7 +70,6 @@ export async function generateDrafts(dataDir: string, cwd: string, env: NodeJS.P
   const project = await readProject(dataDir);
   if (!project) throw new Error("先执行 e2e-aware init");
   const model = createHttpCaseModel(env);
-  if (!model) throw new Error("没有配置 E2E_MODEL_URL，不能生成用例");
   const library = openLibrary(join(dataDir, "e2e.sqlite"));
   const taskId = "generate";
   library.saveTask({ id: taskId, projectId: project.id, status: "generating", updatedAt: new Date().toISOString() });
@@ -81,7 +86,14 @@ export async function generateDrafts(dataDir: string, cwd: string, env: NodeJS.P
     if (sources.length === 0) throw new Error("还没有导入文档");
     const cases = await createCaseGenerator(model).generate({ projectId: project.id, sources });
     const caseDir = resolve(cwd, "cases");
-    for (const testCase of cases) await writeCaseFile(caseDir, testCase);
+    const written: string[] = [];
+    try {
+      for (const testCase of cases) written.push(await writeCaseFile(caseDir, testCase));
+    } catch (error) {
+      // 写到一半失败时撤掉已经落盘的草稿，避免留下半成品。
+      await Promise.all(written.map((filePath) => unlink(filePath).catch(() => undefined)));
+      throw error;
+    }
     library.saveTask({ id: taskId, projectId: project.id, status: "waiting_review", updatedAt: new Date().toISOString() });
     return cases.length;
   } catch (error) {

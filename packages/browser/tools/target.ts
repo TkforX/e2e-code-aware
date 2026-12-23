@@ -1,5 +1,6 @@
 import type { Locator } from "playwright";
-import { reusableTarget, resolveLocator } from "../locator/target.ts";
+import { locateTarget } from "../locator/resolve.ts";
+import { reusableTarget } from "../locator/target.ts";
 import type { ToolContext } from "../runtime/context.ts";
 import { failure, parse, runAction, unavailable } from "../runtime/execute.ts";
 import { locatorTargetSchema, type LocatorTarget, type ToolResult } from "../types.ts";
@@ -15,7 +16,7 @@ export function withTarget<T>(
   if (blocked) return Promise.resolve(blocked);
   const unknown = unknownRef(ctx, parsed.data);
   if (unknown) return Promise.resolve(failure<T>(unknown));
-  return runAction(ctx, () => run(resolveLocator(ctx.getPage(), parsed.data)), resolvedFor(ctx, parsed.data));
+  return runAction(ctx, async () => run(await locateTarget(ctx, parsed.data)), resolvedFor(ctx, parsed.data));
 }
 
 export function unknownRef(ctx: ToolContext, target: LocatorTarget): string | undefined {

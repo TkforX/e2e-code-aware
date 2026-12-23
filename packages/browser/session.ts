@@ -31,6 +31,11 @@ export interface BrowserSessionOptions {
    * Playwright 自带的 Chromium 不读系统钥匙串，需要显式放开。
    */
   ignoreHTTPSErrors?: boolean;
+  /** 视觉模板的相对路径从这里解析。 */
+  visualRoot?: string;
+  /** database 断言没写 file 时用这个 SQLite。 */
+  databasePath?: string;
+  judge?: ToolContext["judge"];
 }
 
 export interface BrowserSession {
@@ -246,6 +251,9 @@ export async function createBrowserSession(options: BrowserSessionOptions): Prom
     },
     consoleLog: () => consoleLog.slice(),
     networkLog: () => network.slice(),
+    visualRoot: options.visualRoot,
+    databasePath: options.databasePath,
+    judge: options.judge,
   };
 
   return {

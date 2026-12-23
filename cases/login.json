@@ -13,7 +13,7 @@
     {
       "id": "account",
       "name": "测试账号",
-      "description": "演示账号 tester，密码 mock-password"
+      "description": "演示账号 tester，密码从 E2E_PASSWORD 读取"
     }
   ],
   "steps": [
@@ -34,9 +34,9 @@
     {
       "id": "password",
       "description": "填写密码",
-      "action": { "type": "fill", "target": { "label": "密码" }, "value": "mock-password" },
+      "action": { "type": "fill", "target": { "label": "密码" }, "value": "$secret:E2E_PASSWORD" },
       "expectedResult": "密码已填入",
-      "assertions": [{ "type": "value", "target": { "label": "密码" }, "expected": "mock-password" }]
+      "assertions": []
     },
     {
       "id": "submit",

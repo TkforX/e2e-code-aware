@@ -57,10 +57,20 @@ export function actionError(ctx: ToolContext, error: unknown): string {
   const raw = errorText(error);
   if (/aria-ref/i.test(raw) && /timeout/i.test(raw)) return "这个 ref 已经失效，请重新快照";
   if (/timeout/i.test(raw)) return "操作超时";
-  if (/strict mode violation/i.test(raw)) return AMBIGUOUS_TARGET_ERROR;
-  if (/has been closed|Target closed|Browser closed/i.test(raw)) return "浏览器已关闭";
+  if (isAmbiguousTarget(raw)) return AMBIGUOUS_TARGET_ERROR;
+  if (isBrowserClosed(raw)) return "浏览器已关闭";
   const line = raw.split("\n").find((item) => item.trim())?.trim();
   return line || "浏览器操作失败";
+}
+
+/** Playwright 命中多个元素时的原文。动作和断言都把它当成工具失败。 */
+export function isAmbiguousTarget(raw: string): boolean {
+  return /strict mode violation/i.test(raw);
+}
+
+/** 页面、上下文或浏览器已经关掉。 */
+export function isBrowserClosed(raw: string): boolean {
+  return /has been closed|Target closed|Browser closed/i.test(raw);
 }
 
 export function errorText(error: unknown): string {

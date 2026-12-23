@@ -11,6 +11,7 @@ export function describeTarget(target: LocatorTarget): string {
   if (target.text) return `文本「${target.text}」`;
   if (target.testId) return `testId「${target.testId}」`;
   if (target.css) return `选择器「${target.css}」`;
+  if (target.visual) return `视觉「${target.visual}」`;
   return "未提供定位";
 }
 
@@ -26,7 +27,14 @@ export function resolveLocator(page: Page, target: LocatorTarget): Locator {
   if (target.text) return page.getByText(target.text);
   if (target.testId) return page.getByTestId(target.testId);
   if (target.css) return page.locator(target.css);
+  if (target.visual) throw new Error("视觉定位要先匹配截图");
   throw new Error("定位信息为空");
+}
+
+/** 只有 visual、前面几项都空时，才走截图匹配。 */
+export function visualOnly(target: LocatorTarget): string | undefined {
+  if (target.ref || target.role || target.label || target.text || target.testId || target.css) return undefined;
+  return target.visual;
 }
 
 /** 写回用例的定位。ref 不在这里，它过一次快照就失效。 */
@@ -36,5 +44,6 @@ export function reusableTarget(target: LocatorTarget): LocatorTarget | undefined
   if (target.text) return { text: target.text };
   if (target.testId) return { testId: target.testId };
   if (target.css) return { css: target.css };
+  if (target.visual) return { visual: target.visual };
   return undefined;
 }

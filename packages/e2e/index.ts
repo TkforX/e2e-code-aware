@@ -38,6 +38,7 @@ export {
   createCaseGenerator,
   documentExcerptSchema,
   generateCasesInputSchema,
+  modelSourceSliceSchema,
 } from "./testcase/TestCaseGenerator.ts";
 export type {
   CaseDraftModel,

@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { BrowserSession, BrowserSessionOptions, ToolResult } from "browser";
 import { approveCase, createDraftCase, type TestCase } from "e2e";
-import { openStore } from "store";
+import { openLibrary, openStore } from "store";
 import { afterEach, expect, test } from "vitest";
 import { execute } from "./main.ts";
 import { loadCases, runCases, type RunDeps } from "./run.ts";
@@ -99,6 +99,35 @@ test("填写的密码不进库", async () => {
   expect(bytes.includes("mock-password")).toBe(false);
 });
 
+test("密钥注入后，报告和库里都没有密码原文", async () => {
+  const dir = await makeTemp();
+  const previous = process.env.E2E_PASSWORD;
+  process.env.E2E_PASSWORD = "mock-password";
+  const filled: string[] = [];
+  const deps = fakeDeps([], [], {
+    fill: async (_target, value) => {
+      filled.push(value);
+      return { ok: true, durationMs: 1 };
+    },
+  });
+  try {
+    const result = await runCases(
+      [secretCase()],
+      { dataDir: dir, headless: true, ignoreHTTPSErrors: false, files: new Map() },
+      deps,
+    );
+    expect(result.exitCode).toBe(0);
+    expect(filled).toEqual(["mock-password"]);
+    const report = await readFile(result.runs[0]?.reportPath ?? "", "utf8");
+    const database = await readFile(join(dir, "e2e.sqlite"));
+    expect(report.includes("mock-password")).toBe(false);
+    expect(database.includes("mock-password")).toBe(false);
+  } finally {
+    if (previous === undefined) delete process.env.E2E_PASSWORD;
+    else process.env.E2E_PASSWORD = previous;
+  }
+});
+
 test("写库失败时退出码为 1", async () => {
   const dir = await makeTemp();
   await writeFile(join(dir, "order.json"), JSON.stringify(sampleCase("case-1", "创建订单")));
@@ -116,6 +145,63 @@ test("写库失败时退出码为 1", async () => {
   );
   expect(code).toBe(1);
   expect(errors.join("\n").length).toBeGreaterThan(0);
+});
+
+test("跑通后把定位写回用例步骤，下次按写回的定位执行", async () => {
+  const dir = await makeTemp();
+  const casePath = join(dir, "click.json");
+  const approved = approveCase(
+    createDraftCase({
+      id: "case-click",
+      projectId: "proj-1",
+      name: "提交",
+      origin: "document",
+      sourceDocumentIds: ["doc-1"],
+      steps: [
+        {
+          id: "submit",
+          description: "提交",
+          action: { type: "click", target: { text: "提交" } },
+          expectedResult: "提交成功",
+          assertions: [{ type: "text", expected: "完成" }],
+        },
+      ],
+    }),
+  );
+  await writeFile(casePath, `${JSON.stringify(approved, null, 2)}\n`);
+  const before = await readFile(casePath, "utf8");
+  const seen: unknown[] = [];
+  const first = fakeDeps([], [], {
+    click: async (target) => {
+      seen.push(target);
+      return { ok: true, durationMs: 1, resolved: { role: "button", name: "提交" } };
+    },
+  });
+  await runCases(
+    [approved],
+    { dataDir: dir, headless: true, ignoreHTTPSErrors: false, files: new Map(), caseDir: dir },
+    first,
+  );
+  const written = JSON.parse(await readFile(casePath, "utf8")) as { steps: Array<{ action: { target: unknown } }> };
+  expect(written.steps[0]?.action.target).toEqual({ role: "button", name: "提交" });
+  expect(await readFile(casePath, "utf8")).not.toBe(before);
+
+  const second = fakeDeps([], [], {
+    click: async (target) => {
+      seen.push(target);
+      return { ok: true, durationMs: 1, resolved: { role: "button", name: "提交" } };
+    },
+  });
+  const reloaded = JSON.parse(await readFile(casePath, "utf8")) as typeof approved;
+  await runCases(
+    [reloaded],
+    { dataDir: dir, headless: true, ignoreHTTPSErrors: false, files: new Map(), caseDir: dir },
+    second,
+  );
+  expect(seen).toEqual([{ text: "提交" }, { role: "button", name: "提交" }]);
+  const library = openLibrary(join(dir, "e2e.sqlite"));
+  expect(library.getTask("generate")?.status).toBe("completed");
+  library.close();
 });
 
 test("没通过审核的用例不会打开浏览器", async () => {
@@ -228,6 +314,27 @@ function openSession(artifactDir: string, overrides: Partial<BrowserSession["too
 
 function sampleCase(id: string, name: string, failClick = false): TestCase {
   return approveCase(createDraftCase(sampleInput(id, name, failClick)));
+}
+
+function secretCase(): TestCase {
+  return approveCase(
+    createDraftCase({
+      id: "login-secret",
+      projectId: "proj-1",
+      name: "登录",
+      origin: "document",
+      sourceDocumentIds: ["doc-1"],
+      steps: [
+        {
+          id: "password",
+          description: "填写密码",
+          action: { type: "fill", target: { label: "密码" }, value: "$secret:E2E_PASSWORD" },
+          expectedResult: "密码已填入",
+          assertions: [{ type: "url", expected: "/home" }],
+        },
+      ],
+    }),
+  );
 }
 
 function passwordCase(): TestCase {

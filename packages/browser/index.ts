@@ -2,6 +2,7 @@ export { callBrowserTool, listBrowserTools, browserToolNames } from "./agent.ts"
 export type { BrowserToolName, BrowserToolSpec } from "./agent.ts";
 export { createBrowserSession } from "./session.ts";
 export type { BrowserSession, BrowserSessionOptions } from "./session.ts";
+export type { PageJudge } from "./runtime/context.ts";
 export {
   assertionSchema,
   clickOptionsSchema,

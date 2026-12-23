@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { issueText } from "../issue.ts";
-import { createDraftCase, parseTestCase, type TestCase } from "./TestCase.ts";
+import { createDraftCase, parseTestCase, type SourceSlice, type TestCase } from "./TestCase.ts";
 import type { TestStep } from "./TestStep.ts";
 
 export const documentExcerptSchema = z.strictObject({
@@ -19,12 +19,19 @@ export const generateCasesInputSchema = z.strictObject({
 export type DocumentExcerpt = z.infer<typeof documentExcerptSchema>;
 export type GenerateCasesInput = z.infer<typeof generateCasesInputSchema>;
 
-/** 模型只起草这些字段。状态、来源和段落位置由生成器补上。 */
+export const modelSourceSliceSchema = z.strictObject({
+  start: z.number().int().nonnegative(),
+  end: z.number().int().nonnegative(),
+  heading: z.string().optional(),
+});
+
+/** 模型只起草这些字段。状态和来源由生成器补上。段落必须来自这次输入。 */
 export interface ModelDraft {
   id: string;
   name: string;
   description?: string;
   documentId: string;
+  sourceSlices: Array<z.infer<typeof modelSourceSliceSchema>>;
   steps: TestStep[];
 }
 
@@ -50,14 +57,6 @@ export function createCaseGenerator(model: CaseDraftModel): TestCaseGenerator {
 }
 
 function toDraftCase(input: GenerateCasesInput, draft: ModelDraft): TestCase {
-  const slices = input.sources
-    .filter((source) => source.documentId === draft.documentId)
-    .map((source) => ({
-      documentId: source.documentId,
-      heading: source.heading ?? "",
-      start: source.start ?? 0,
-      end: source.end ?? source.excerpt.length,
-    }));
   return createDraftCase({
     id: draft.id,
     projectId: input.projectId,
@@ -65,8 +64,24 @@ function toDraftCase(input: GenerateCasesInput, draft: ModelDraft): TestCase {
     description: draft.description,
     origin: "document",
     sourceDocumentIds: [draft.documentId],
-    sourceSlices: slices,
+    sourceSlices: matchSlices(input, draft),
     steps: draft.steps,
+  });
+}
+
+function matchSlices(input: GenerateCasesInput, draft: ModelDraft): SourceSlice[] {
+  if (!draft.sourceSlices?.length) throw new Error(`用例 ${draft.id} 要带上对应段落`);
+  return draft.sourceSlices.map((slice) => {
+    const source = input.sources.find(
+      (item) => item.documentId === draft.documentId && item.start === slice.start && item.end === slice.end,
+    );
+    if (!source) throw new Error(`段落不在这次输入里：${slice.start}-${slice.end}`);
+    return {
+      documentId: draft.documentId,
+      heading: source.heading ?? slice.heading ?? "",
+      start: slice.start,
+      end: slice.end,
+    };
   });
 }
 
@@ -84,6 +99,13 @@ export function assertGeneratedDrafts(cases: readonly TestCase[], input: Generat
     if (parsed.data.origin !== "document") throw new Error("文档生成只能产出 document 用例");
     for (const documentId of parsed.data.sourceDocumentIds) {
       if (!known.has(documentId)) throw new Error(`文档 id 不在这次输入里：${documentId}`);
+    }
+    if (parsed.data.sourceSlices.length === 0) throw new Error(`用例 ${parsed.data.id} 要带上对应段落`);
+    for (const slice of parsed.data.sourceSlices) {
+      const found = parsedInput.data.sources.some(
+        (source) => source.documentId === slice.documentId && source.start === slice.start && source.end === slice.end,
+      );
+      if (!found) throw new Error(`段落不在这次输入里：${slice.start}-${slice.end}`);
     }
   }
 }

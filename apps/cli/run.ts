@@ -1,12 +1,15 @@
 import { randomUUID } from "node:crypto";
 import { mkdir, readdir, readFile, stat, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
-import type { BrowserSession, BrowserSessionOptions } from "browser";
+import type { BrowserSession, BrowserSessionOptions, PageJudge } from "browser";
 import { E2EExecutor, TestEvaluator, parseTestCase } from "e2e";
 import type { FailureExplanation, TestCase, TestReport } from "e2e";
-import { openLibrary, openStore, type ExecutionStore } from "store";
+import { openStore, type ExecutionStore } from "store";
+import { isEnoent } from "./fsError.ts";
+import { applyResolvedLocators, saveResolvedLocators, writeResolvedLocators } from "./locators.ts";
 import { injectSecrets } from "./secrets.ts";
 import { caseRecord, executionRecord, failedStartRecord } from "./record.ts";
+import { saveTaskStatus } from "./task.ts";
 
 export interface RunConfig {
   dataDir: string;
@@ -17,6 +20,11 @@ export interface RunConfig {
   timeoutMs?: number;
   files: ReadonlyMap<string, string>;
   signal?: AbortSignal;
+  /** 用例文件所在目录。有它才会把跑通的定位写回步骤。 */
+  caseDir?: string;
+  visualRoot?: string;
+  databasePath?: string;
+  judge?: PageJudge;
 }
 
 export interface CaseRun {
@@ -65,6 +73,9 @@ export async function runCases(
   if (blocked) throw new Error(`只能执行审核通过的用例：${blocked.name}`);
   await assertLocalFiles(config);
 
+  const projectId = cases[0]?.projectId ?? "local";
+  saveTaskStatus(config.dataDir, projectId, "running");
+
   const runs: CaseRun[] = [];
   const errors: string[] = [];
   // 一次 run 共用一个库。用例之间不反复开关文件。
@@ -81,6 +92,7 @@ export async function runCases(
     }
   } finally {
     store.close();
+    saveTaskStatus(config.dataDir, projectId, "completed");
   }
 
   const failed = runs.some((item) => item.report.status !== "passed") || errors.length > 0;
@@ -100,7 +112,8 @@ async function runOne(
   const artifactDir = join(config.dataDir, "artifacts", executionId);
   let session: BrowserSession | undefined;
   try {
-    const executable = await injectSecrets(testCase, config.dataDir, process.env);
+    const located = applyResolvedLocators(config.dataDir, testCase);
+    const executable = await injectSecrets(located, config.dataDir, process.env);
     session = await deps.createSession({
       artifactDir,
       signal: config.signal,
@@ -109,6 +122,9 @@ async function runOne(
       ignoreHTTPSErrors: config.ignoreHTTPSErrors,
       storageState: config.storageState,
       timeoutMs: config.timeoutMs,
+      visualRoot: config.visualRoot,
+      databasePath: config.databasePath,
+      judge: config.judge,
     });
     const executor = new E2EExecutor({
       tools: session.tools,
@@ -125,7 +141,8 @@ async function runOne(
     const run = { name: testCase.name, report, reportPath, ...(explanation ? { explanation } : {}) };
     const writeError = saveRecord(store, testCase, executionRecord(report, reportPath));
     if (writeError) return { run, error: `${testCase.name}：执行记录没有写入：${writeError}` };
-    saveSuggestions(config.dataDir, testCase, report);
+    saveResolvedLocators(config.dataDir, testCase, report);
+    if (config.caseDir) await writeResolvedLocators(config.caseDir, testCase, report);
     return { run };
   } catch (error) {
     const message = error instanceof Error && error.message ? error.message : "执行失败";
@@ -134,26 +151,6 @@ async function runOne(
     return { error: `${testCase.name}：${message}` };
   } finally {
     await session?.close();
-  }
-}
-
-/** 建议先记下。已通过的用例要等人确认后才开新版本。 */
-function saveSuggestions(dataDir: string, testCase: TestCase, report: TestReport): void {
-  const library = openLibrary(join(dataDir, "e2e.sqlite"));
-  try {
-    for (const step of report.steps) {
-      if (step.status !== "passed" || !step.resolved) continue;
-      library.saveSuggestion({
-        id: `${testCase.id}:${testCase.version}:${step.stepId}`,
-        caseId: testCase.id,
-        caseVersion: testCase.version,
-        stepId: step.stepId,
-        target: step.resolved,
-        status: "pending",
-      });
-    }
-  } finally {
-    library.close();
   }
 }
 
@@ -210,10 +207,6 @@ async function assertFile(filePath: string, missing: string): Promise<void> {
 
 function isExecutionId(id: unknown): id is string {
   return typeof id === "string" && id.length > 0 && !id.includes("/") && !id.includes("\\") && !id.includes("..");
-}
-
-function isEnoent(error: unknown): boolean {
-  return typeof error === "object" && error !== null && "code" in error && error.code === "ENOENT";
 }
 
 export function resolveRunPaths(cwd: string, options: { dataDir: string; files: ReadonlyMap<string, string>; storageState?: string }): {

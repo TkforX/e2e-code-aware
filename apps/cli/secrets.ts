@@ -1,6 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { TestCase } from "e2e";
+import { isEnoent } from "./fsError.ts";
 
 const SECRET = /^\$secret:([A-Za-z0-9_]+)$/;
 
@@ -12,14 +13,55 @@ export async function injectSecrets(
 ): Promise<TestCase> {
   const fileSecrets = await readSecretFile(dataDir);
   const steps = testCase.steps.map((step) => {
-    if (step.action.type !== "fill") return step;
-    const match = SECRET.exec(step.action.value);
-    if (!match?.[1]) return step;
-    const value = env[match[1]] ?? fileSecrets[match[1]];
-    if (!value) throw new Error(`缺少密钥：${match[1]}`);
-    return { ...step, action: { ...step.action, value } };
+    const assertions = step.assertions.map((assertion) => {
+      if (!("expected" in assertion) || typeof assertion.expected !== "string") return assertion;
+      return { ...assertion, expected: resolveSecret(assertion.expected, env, fileSecrets) };
+    });
+    if (step.action.type !== "fill") return { ...step, assertions };
+    return {
+      ...step,
+      assertions,
+      action: { ...step.action, value: resolveSecret(step.action.value, env, fileSecrets) },
+    };
   });
   return { ...testCase, steps };
+}
+
+function resolveSecret(value: string, env: NodeJS.ProcessEnv, fileSecrets: Record<string, string>): string {
+  const key = secretKey(value);
+  if (!key) return value;
+  const resolved = env[key] ?? fileSecrets[key];
+  if (!resolved) throw new Error(`缺少密钥：${key}`);
+  return resolved;
+}
+
+export async function missingSecret(
+  testCase: TestCase,
+  dataDir: string,
+  env: NodeJS.ProcessEnv,
+): Promise<string | undefined> {
+  const fileSecrets = await readSecretFile(dataDir);
+  for (const step of testCase.steps) {
+    for (const value of secretValues(step)) {
+      const key = secretKey(value);
+      if (!key) continue;
+      if (!(env[key] ?? fileSecrets[key])) return `缺少密钥：${key}`;
+    }
+  }
+  return undefined;
+}
+
+function secretValues(step: TestCase["steps"][number]): string[] {
+  const values: string[] = [];
+  if (step.action.type === "fill") values.push(step.action.value);
+  for (const assertion of step.assertions) {
+    if ("expected" in assertion && typeof assertion.expected === "string") values.push(assertion.expected);
+  }
+  return values;
+}
+
+function secretKey(value: string): string | undefined {
+  return SECRET.exec(value)?.[1];
 }
 
 async function readSecretFile(dataDir: string): Promise<Record<string, string>> {
@@ -35,8 +77,4 @@ async function readSecretFile(dataDir: string): Promise<Record<string, string>> 
     if (isEnoent(error)) return {};
     throw error;
   }
-}
-
-function isEnoent(error: unknown): boolean {
-  return typeof error === "object" && error !== null && "code" in error && error.code === "ENOENT";
 }

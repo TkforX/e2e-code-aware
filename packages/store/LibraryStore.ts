@@ -1,13 +1,12 @@
-import { mkdirSync } from "node:fs";
-import { dirname } from "node:path";
-import Database from "better-sqlite3";
-import { schemaSql } from "./schema.ts";
+import type Database from "better-sqlite3";
+import { openSqlite } from "./sqlite.ts";
 
 export interface StoredProject {
   id: string;
   name: string;
   baseUrl: string;
   loginMethod: "password" | "storageState";
+  storageStatePath?: string;
   updatedAt: string;
 }
 
@@ -64,22 +63,21 @@ export interface LibraryStore {
 }
 
 export function openLibrary(filePath: string): LibraryStore {
-  mkdirSync(dirname(filePath), { recursive: true });
-  const db = new Database(filePath);
-  db.pragma("foreign_keys = ON");
-  db.exec(schemaSql);
+  const db = openSqlite(filePath);
+  ensureColumn(db, "projects", "storage_state_path", "ALTER TABLE projects ADD COLUMN storage_state_path TEXT");
 
   return {
     saveProject(project) {
       db.prepare(
-        `INSERT INTO projects (id, name, base_url, login_method, updated_at)
-         VALUES (@id, @name, @baseUrl, @loginMethod, @updatedAt)
+        `INSERT INTO projects (id, name, base_url, login_method, storage_state_path, updated_at)
+         VALUES (@id, @name, @baseUrl, @loginMethod, @storageStatePath, @updatedAt)
          ON CONFLICT(id) DO UPDATE SET
            name = excluded.name,
            base_url = excluded.base_url,
            login_method = excluded.login_method,
+           storage_state_path = excluded.storage_state_path,
            updated_at = excluded.updated_at`,
-      ).run(project);
+      ).run({ ...project, storageStatePath: project.storageStatePath ?? null });
     },
     getProject(id) {
       const row = db.prepare(`SELECT * FROM projects WHERE id = ?`).get(id) as ProjectRow | undefined;
@@ -90,6 +88,7 @@ export function openLibrary(filePath: string): LibraryStore {
         baseUrl: row.base_url,
         loginMethod: row.login_method,
         updatedAt: row.updated_at,
+        ...(row.storage_state_path ? { storageStatePath: row.storage_state_path } : {}),
       };
     },
     saveDocument(document, slices) {
@@ -189,6 +188,7 @@ interface ProjectRow {
   name: string;
   base_url: string;
   login_method: StoredProject["loginMethod"];
+  storage_state_path: string | null;
   updated_at: string;
 }
 
@@ -226,6 +226,11 @@ interface SuggestionRow {
   step_id: string;
   target_json: string;
   status: StoredSuggestion["status"];
+}
+
+function ensureColumn(db: Database.Database, table: string, column: string, ddl: string): void {
+  const columns = db.prepare(`PRAGMA table_info(${table})`).all() as Array<{ name: string }>;
+  if (!columns.some((item) => item.name === column)) db.exec(ddl);
 }
 
 function readDocument(row: DocumentRow): StoredDocument {
