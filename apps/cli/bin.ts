@@ -1,6 +1,9 @@
 #!/usr/bin/env node
-import { createBrowserSession } from "browser";
-import { execute } from "./main.ts";
+// 静态 import 会在本文件执行前加载整张图。先挂上 .sql hook，再动态导入后面的模块。
+import "../../packages/store/register-sql.ts";
+
+const { createBrowserSession } = await import("browser");
+const { execute } = await import("./main.ts");
 
 // 同一个信号交给会话和执行器，取消才能停掉正在跑的浏览器操作。
 const controller = new AbortController();

@@ -1,4 +1,20 @@
+/// <reference path="./sql.d.ts" />
 import type Database from "better-sqlite3";
+import deleteDocumentSlicesSql from "./sql/library/delete-document-slices.sql";
+import insertDocumentSliceSql from "./sql/library/insert-document-slice.sql";
+import selectDocumentByIdSql from "./sql/library/select-document-by-id.sql";
+import selectDocumentSlicesSql from "./sql/library/select-document-slices.sql";
+import selectDocumentsByProjectSql from "./sql/library/select-documents-by-project.sql";
+import selectLocatorSuggestionsByCaseSql from "./sql/library/select-locator-suggestions-by-case.sql";
+import selectProjectByIdSql from "./sql/library/select-project-by-id.sql";
+import selectTaskByIdSql from "./sql/library/select-task-by-id.sql";
+import updateLocatorSuggestionStatusSql from "./sql/library/update-locator-suggestion-status.sql";
+import upsertDocumentSql from "./sql/library/upsert-document.sql";
+import upsertLocatorSuggestionSql from "./sql/library/upsert-locator-suggestion.sql";
+import upsertProjectSql from "./sql/library/upsert-project.sql";
+import upsertTaskSql from "./sql/library/upsert-task.sql";
+import addProjectsStorageStatePathSql from "./sql/migrate/add-projects-storage-state-path.sql";
+import pragmaTableInfoProjectsSql from "./sql/migrate/pragma-table-info-projects.sql";
 import { openSqlite } from "./sqlite.ts";
 
 export interface StoredProject {
@@ -64,23 +80,14 @@ export interface LibraryStore {
 
 export function openLibrary(filePath: string): LibraryStore {
   const db = openSqlite(filePath);
-  ensureColumn(db, "projects", "storage_state_path", "ALTER TABLE projects ADD COLUMN storage_state_path TEXT");
+  ensureProjectsStorageStatePath(db);
 
   return {
     saveProject(project) {
-      db.prepare(
-        `INSERT INTO projects (id, name, base_url, login_method, storage_state_path, updated_at)
-         VALUES (@id, @name, @baseUrl, @loginMethod, @storageStatePath, @updatedAt)
-         ON CONFLICT(id) DO UPDATE SET
-           name = excluded.name,
-           base_url = excluded.base_url,
-           login_method = excluded.login_method,
-           storage_state_path = excluded.storage_state_path,
-           updated_at = excluded.updated_at`,
-      ).run({ ...project, storageStatePath: project.storageStatePath ?? null });
+      db.prepare(upsertProjectSql).run({ ...project, storageStatePath: project.storageStatePath ?? null });
     },
     getProject(id) {
-      const row = db.prepare(`SELECT * FROM projects WHERE id = ?`).get(id) as ProjectRow | undefined;
+      const row = db.prepare(selectProjectByIdSql).get(id) as ProjectRow | undefined;
       if (!row) return undefined;
       return {
         id: row.id,
@@ -97,22 +104,10 @@ export function openLibrary(filePath: string): LibraryStore {
         current && current.contentHash === document.contentHash
           ? current
           : { ...document, version: current ? current.version + 1 : 1 };
-      db.prepare(
-        `INSERT INTO documents (id, project_id, name, storage_path, version, content_hash, created_at)
-         VALUES (@id, @projectId, @name, @storagePath, @version, @contentHash, @createdAt)
-         ON CONFLICT(id) DO UPDATE SET
-           name = excluded.name,
-           storage_path = excluded.storage_path,
-           version = excluded.version,
-           content_hash = excluded.content_hash`,
-      ).run(next);
+      db.prepare(upsertDocumentSql).run(next);
       if (!current || current.contentHash !== document.contentHash) {
-        db.prepare(`DELETE FROM document_slices WHERE document_id = ?`).run(next.id);
-        const insert = db.prepare(
-          `INSERT INTO document_slices (
-             document_id, document_version, position, heading, text, start_offset, end_offset
-           ) VALUES (@documentId, @documentVersion, @position, @heading, @text, @start, @end)`,
-        );
+        db.prepare(deleteDocumentSlicesSql).run(next.id);
+        const insert = db.prepare(insertDocumentSliceSql);
         slices.forEach((slice, position) => {
           insert.run({ ...slice, documentId: next.id, documentVersion: next.version, position });
         });
@@ -120,18 +115,14 @@ export function openLibrary(filePath: string): LibraryStore {
       return next;
     },
     getDocument(id) {
-      const row = db.prepare(`SELECT * FROM documents WHERE id = ?`).get(id) as DocumentRow | undefined;
+      const row = db.prepare(selectDocumentByIdSql).get(id) as DocumentRow | undefined;
       return row ? readDocument(row) : undefined;
     },
     listDocuments(projectId) {
-      return (db.prepare(`SELECT * FROM documents WHERE project_id = ? ORDER BY name`).all(projectId) as DocumentRow[]).map(
-        readDocument,
-      );
+      return (db.prepare(selectDocumentsByProjectSql).all(projectId) as DocumentRow[]).map(readDocument);
     },
     listSlices(documentId, version) {
-      const rows = db
-        .prepare(`SELECT * FROM document_slices WHERE document_id = ? AND document_version = ? ORDER BY position`)
-        .all(documentId, version) as SliceRow[];
+      const rows = db.prepare(selectDocumentSlicesSql).all(documentId, version) as SliceRow[];
       return rows.map((row) => ({
         documentId: row.document_id,
         documentVersion: row.document_version,
@@ -143,28 +134,18 @@ export function openLibrary(filePath: string): LibraryStore {
       }));
     },
     saveTask(task) {
-      db.prepare(
-        `INSERT INTO tasks (id, project_id, status, updated_at)
-         VALUES (@id, @projectId, @status, @updatedAt)
-         ON CONFLICT(id) DO UPDATE SET status = excluded.status, updated_at = excluded.updated_at`,
-      ).run(task);
+      db.prepare(upsertTaskSql).run(task);
     },
     getTask(id) {
-      const row = db.prepare(`SELECT * FROM tasks WHERE id = ?`).get(id) as TaskRow | undefined;
+      const row = db.prepare(selectTaskByIdSql).get(id) as TaskRow | undefined;
       if (!row) return undefined;
       return { id: row.id, projectId: row.project_id, status: row.status, updatedAt: row.updated_at };
     },
     saveSuggestion(suggestion) {
-      db.prepare(
-        `INSERT INTO locator_suggestions (id, case_id, case_version, step_id, target_json, status)
-         VALUES (@id, @caseId, @caseVersion, @stepId, @targetJson, @status)
-         ON CONFLICT(id) DO UPDATE SET target_json = excluded.target_json, status = excluded.status`,
-      ).run({ ...suggestion, targetJson: JSON.stringify(suggestion.target) });
+      db.prepare(upsertLocatorSuggestionSql).run({ ...suggestion, targetJson: JSON.stringify(suggestion.target) });
     },
     listSuggestions(caseId) {
-      const rows = db
-        .prepare(`SELECT * FROM locator_suggestions WHERE case_id = ? ORDER BY rowid`)
-        .all(caseId) as SuggestionRow[];
+      const rows = db.prepare(selectLocatorSuggestionsByCaseSql).all(caseId) as SuggestionRow[];
       return rows.map((row) => ({
         id: row.id,
         caseId: row.case_id,
@@ -175,7 +156,7 @@ export function openLibrary(filePath: string): LibraryStore {
       }));
     },
     setSuggestionStatus(id, status) {
-      db.prepare(`UPDATE locator_suggestions SET status = ? WHERE id = ?`).run(status, id);
+      db.prepare(updateLocatorSuggestionStatusSql).run(status, id);
     },
     close() {
       db.close();
@@ -228,9 +209,9 @@ interface SuggestionRow {
   status: StoredSuggestion["status"];
 }
 
-function ensureColumn(db: Database.Database, table: string, column: string, ddl: string): void {
-  const columns = db.prepare(`PRAGMA table_info(${table})`).all() as Array<{ name: string }>;
-  if (!columns.some((item) => item.name === column)) db.exec(ddl);
+function ensureProjectsStorageStatePath(db: Database.Database): void {
+  const columns = db.prepare(pragmaTableInfoProjectsSql).all() as Array<{ name: string }>;
+  if (!columns.some((item) => item.name === "storage_state_path")) db.exec(addProjectsStorageStatePathSql);
 }
 
 function readDocument(row: DocumentRow): StoredDocument {

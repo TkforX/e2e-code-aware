@@ -1,3 +1,13 @@
+/// <reference path="./sql.d.ts" />
+import insertArtifactSql from "./sql/execution/insert-artifact.sql";
+import insertStepExecutionSql from "./sql/execution/insert-step-execution.sql";
+import insertTestCaseSql from "./sql/execution/insert-test-case.sql";
+import insertTestExecutionSql from "./sql/execution/insert-test-execution.sql";
+import insertTestStepSql from "./sql/execution/insert-test-step.sql";
+import selectArtifactsSql from "./sql/execution/select-artifacts.sql";
+import selectExecutionByIdSql from "./sql/execution/select-execution-by-id.sql";
+import selectExecutionsSql from "./sql/execution/select-executions.sql";
+import selectStepExecutionsSql from "./sql/execution/select-step-executions.sql";
 import { openSqlite } from "./sqlite.ts";
 
 export interface StoredStep {
@@ -65,40 +75,15 @@ export interface ExecutionStore {
 export function openStore(filePath: string): ExecutionStore {
   const db = openSqlite(filePath);
 
-  const insertCase = db.prepare(`
-    INSERT OR IGNORE INTO test_cases (id, version, project_id, name, status)
-    VALUES (@id, @version, @projectId, @name, @status)
-  `);
-  const insertStep = db.prepare(`
-    INSERT OR IGNORE INTO test_steps (case_id, case_version, step_id, position, action_type, description)
-    VALUES (@caseId, @caseVersion, @stepId, @position, @actionType, @description)
-  `);
-  const insertExecution = db.prepare(`
-    INSERT INTO test_executions (
-      id, project_id, test_case_id, test_case_version, git_commit_sha, status, goal_reached,
-      started_at, completed_at, duration_ms, error, report_path
-    ) VALUES (
-      @id, @projectId, @testCaseId, @testCaseVersion, @gitCommitSha, @status, @goalReached,
-      @startedAt, @completedAt, @durationMs, @error, @reportPath
-    )
-  `);
-  const insertStepExecution = db.prepare(`
-    INSERT INTO step_executions (
-      id, execution_id, step_id, status, action_ok, assertion_passed, error,
-      screenshot_path, dom_snapshot_path, duration_ms
-    ) VALUES (
-      @id, @executionId, @stepId, @status, @actionOk, @assertionPassed, @error,
-      @screenshotPath, @domSnapshotPath, @durationMs
-    )
-  `);
-  const insertArtifact = db.prepare(`
-    INSERT INTO artifacts (id, execution_id, step_id, kind, path)
-    VALUES (@id, @executionId, @stepId, @kind, @path)
-  `);
-  const selectExecution = db.prepare(`SELECT * FROM test_executions WHERE id = ?`);
-  const selectExecutions = db.prepare(`SELECT * FROM test_executions ORDER BY started_at DESC, rowid DESC`);
-  const selectSteps = db.prepare(`SELECT * FROM step_executions WHERE execution_id = ? ORDER BY rowid`);
-  const selectArtifacts = db.prepare(`SELECT * FROM artifacts WHERE execution_id = ? ORDER BY rowid`);
+  const insertCase = db.prepare(insertTestCaseSql);
+  const insertStep = db.prepare(insertTestStepSql);
+  const insertExecution = db.prepare(insertTestExecutionSql);
+  const insertStepExecution = db.prepare(insertStepExecutionSql);
+  const insertArtifact = db.prepare(insertArtifactSql);
+  const selectExecution = db.prepare(selectExecutionByIdSql);
+  const selectExecutions = db.prepare(selectExecutionsSql);
+  const selectSteps = db.prepare(selectStepExecutionsSql);
+  const selectArtifacts = db.prepare(selectArtifactsSql);
 
   const save = db.transaction((write: ExecutionWrite) => {
     const storedCase = write.case;
